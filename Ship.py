@@ -8,8 +8,8 @@ class Ship:
     def __init__(self, size: int) -> None:
         self.size = size
         self.map = None
-        self.opened_cells = set()
-        self.final_dead_ends = set()
+        self.open_cells = []
+        self.dead_ends = []
         self.generate()
 
     def generate(self) -> None:
@@ -36,12 +36,12 @@ class Ship:
             if len(closed_neighbors) != 0:
                 x, y = random.choice(closed_neighbors)
                 self.open_cell(x, y)
-        self.final_dead_ends.update(self.find_dead_ends()); 
+        self.dead_ends = self.find_dead_ends()
 
     # Of the current cell, open the cell (set value to 1) and add coordinates to opened_cells set.
     def open_cell(self, row: int, col: int) -> None:
         self.map[row, col] = 1
-        self.opened_cells.add((row, col))
+        self.open_cells.append((row, col))
 
     # Find all closed cells with exactly one open neighbor.
     def find_closed_with_open_neighbor(self) -> list:
@@ -69,7 +69,7 @@ class Ship:
     # Of the current set of opened cells, find all the dead end cells and return their coordinates. 
     def find_dead_ends(self) -> list:
         dead_ends = []
-        for row, col in self.opened_cells:
+        for row, col in self.open_cells:
             open_cnt = self.open_neighbor_count(row, col)
             if open_cnt == 1:
                 dead_ends.append((row, col))
@@ -91,8 +91,8 @@ class Ship:
 if __name__ == "__main__":
     ship = Ship(10)
     print(ship.map)
-    print(ship.find_dead_ends())
-    print(ship.final_dead_ends)
+    print(ship.open_cells)
+    print(ship.dead_ends)
 
 # if __name__ == "__main__":
 #     dends = []
@@ -100,3 +100,14 @@ if __name__ == "__main__":
 #         ship = Ship(8)
 #         dends.append(len(ship.find_dead_ends()))
 #     print(dends)
+
+# if __name__ == "__main__":
+#     ship = Ship(3)
+#     print(ship.map)
+#
+#     def baseline_strategy(ship: Ship) -> None:
+#         target_cell = random.choice(ship.dead_ends)
+#
+#         print(target_cell)
+#
+#     baseline_strategy(ship)
