@@ -2,11 +2,11 @@ from queue import PriorityQueue
 from Ship import Ship
 import random
 
-#random.seed(42) # REMOVE LATER, for testing purposes
+random.seed(49) # REMOVE LATER, for testing purposes
 
-ship = Ship(5)
+ship = Ship(8)
+
 print(ship.map)
-
 targetCell = random.choice(ship.dead_ends)
 startCell = random.choice(ship.open_cells)
 
@@ -21,6 +21,7 @@ def manhattan_dist(S_coords, G_coords) -> int:
   G_coord_y = G_coords[1]
   return abs(S_coord_x - G_coord_x) + abs(S_coord_y - G_coord_y)
 
+# Given a parent coordinate, find its child (neighboring) coordinates
 def find_child_coords(grid, parent_coords) -> list:
   child_coords = []
   directions = [(0, -1), (0, 1), (-1, 0), (1, 0)]  # up, down, left, right
@@ -35,7 +36,9 @@ def find_child_coords(grid, parent_coords) -> list:
       child_coords.append((x, y))
   return child_coords 
 
-def a_star_grid_path(grid, S_coords, G_coords) :
+
+# Perform A* search given a starting coordinate and goal coordinate to find the shortest path.
+def a_star_search(grid, S_coords, G_coords) :
   fringe = PriorityQueue()
   fringe.put((manhattan_dist(S_coords, G_coords), S_coords))
   prev = dict()
@@ -56,8 +59,32 @@ def a_star_grid_path(grid, S_coords, G_coords) :
         fringe.put((cost_to_neighbor + manhattan_dist(neighbor_coords, G_coords), neighbor_coords))
   return "Fail!", dist_from_S
 
-# return an array of direction convention such as [(0, -1), (0, 1), (-1, 0), (1, 0), ...]
+# Using the previous explored nodes (prev) from A*, this function constructs the shortest path from the explored nodes. 
+def find_shortest_path(prev, S_coords, G_coords):
+  shortest_path = [G_coords]
+  pointer_coords = G_coords
 
+  # Iterate until we reach starting coordinates. Add to shortest path list if coordinate shows up as a key and value.
+  while prev[pointer_coords] != S_coords:
+    shortest_path.append(prev[pointer_coords])
+    pointer_coords = prev[pointer_coords]
 
+  shortest_path.append(S_coords)
+  shortest_path.reverse()
+  return shortest_path
 
-print(a_star_grid_path(ship.map, startCell, targetCell))
+# Given a coordinates from start to end cell, construct its instruction set by taking differences in sequence of coordinates.
+def construct_instruction_set(coords_path):
+  instruction_set = []
+  for index in range(len(coords_path) - 1):
+    x_diff = coords_path[index + 1][0] - coords_path[index][0]
+    y_diff = coords_path[index + 1][1] - coords_path[index][1]
+    instruction_set.append((x_diff, y_diff))
+  return instruction_set
+
+results = a_star_search(ship.map, startCell, targetCell)
+shortest_path = find_shortest_path(results[2], startCell, targetCell)
+instruction_set = construct_instruction_set(shortest_path)
+
+print(f"Shortest Path: {shortest_path}")
+print(f"Instruction Set: {instruction_set}")

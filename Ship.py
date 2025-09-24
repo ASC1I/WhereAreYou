@@ -103,7 +103,7 @@ def apply_instructions(ship: Ship, bot_locations: list, instruction_set: list) -
     return list(updated_bot_locations)
 
 
-def baseline_strategy(ship: Ship) -> List:
+def baseline_strategy(ship: Ship) -> list:
     complete_instructions = []
     target_cell = random.choice(ship.dead_ends)
     bot_locations = ship.open_cells
