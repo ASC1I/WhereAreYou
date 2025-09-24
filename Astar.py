@@ -74,17 +74,16 @@ def find_shortest_path(prev, S_coords, G_coords):
   return shortest_path
 
 # Given a coordinates from start to end cell, construct its instruction set by taking differences in sequence of coordinates.
-def construct_instruction_set(coords_path):
+def construct_instruction_set():
+  results = a_star_search(ship.map, startCell, targetCell)
+  shortest_path = find_shortest_path(results[2], startCell, targetCell)
+
   instruction_set = []
-  for index in range(len(coords_path) - 1):
-    x_diff = coords_path[index + 1][0] - coords_path[index][0]
-    y_diff = coords_path[index + 1][1] - coords_path[index][1]
+  for index in range(len(shortest_path) - 1):
+    x_diff = shortest_path[index + 1][0] - shortest_path[index][0]
+    y_diff = shortest_path[index + 1][1] - shortest_path[index][1]
     instruction_set.append((x_diff, y_diff))
   return instruction_set
 
-results = a_star_search(ship.map, startCell, targetCell)
-shortest_path = find_shortest_path(results[2], startCell, targetCell)
-instruction_set = construct_instruction_set(shortest_path)
-
-print(f"Shortest Path: {shortest_path}")
+instruction_set = construct_instruction_set()
 print(f"Instruction Set: {instruction_set}")
