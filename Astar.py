@@ -3,15 +3,15 @@ from Ship import Ship
 import random
 
 random.seed(49) # REMOVE LATER, for testing purposes
-
-ship = Ship(8)
-
-print(ship.map)
-targetCell = random.choice(ship.dead_ends)
-startCell = random.choice(ship.open_cells)
-
-print(f"Start Cell Example: {startCell}")
-print(f"Target Cell Example: {targetCell}")
+#
+# ship = Ship(8)
+#
+# print(ship.map)
+# targetCell = random.choice(ship.dead_ends)
+# startCell = random.choice(ship.open_cells)
+#
+# print(f"Start Cell Example: {startCell}")
+# print(f"Target Cell Example: {targetCell}")
 
 # Manhattan distance heuristic for A* using a starting cell coordinate and target cell coordinate
 def manhattan_dist(S_coords, G_coords) -> int:
@@ -74,8 +74,8 @@ def find_shortest_path(prev, S_coords, G_coords):
   return shortest_path
 
 # Given a coordinates from start to end cell, construct its instruction set by taking differences in sequence of coordinates.
-def construct_instruction_set():
-  results = a_star_search(ship.map, startCell, targetCell)
+def construct_instruction_set(grid, startCell, targetCell):
+  results = a_star_search(grid, startCell, targetCell)
   shortest_path = find_shortest_path(results[2], startCell, targetCell)
 
   instruction_set = []
@@ -85,5 +85,5 @@ def construct_instruction_set():
     instruction_set.append((x_diff, y_diff))
   return instruction_set
 
-instruction_set = construct_instruction_set()
-print(f"Instruction Set: {instruction_set}")
+#instruction_set = construct_instruction_set()
+#print(f"Instruction Set: {instruction_set}")
