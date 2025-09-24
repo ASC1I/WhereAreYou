@@ -1,7 +1,7 @@
 import numpy as np
 import random
 
-# Ship class containing attributes for the size D of a DxD ship, 
+# Ship class containing attributes for the size D of a DxD ship,
 # the 2D array itself and it's opened and closed states in the cells, 
 # and a set of opened cells.
 class Ship:
@@ -90,38 +90,3 @@ class Ship:
                 closed_neighbors.append((x, y))
         return closed_neighbors
 
-# move to other script later
-def apply_instructions(ship: Ship, bot_locations: list, instruction_set: list) -> list:
-    updated_bot_locations = set()
-    for loc in bot_locations:
-        for instruction in instruction_set:
-            new_pos = tuple(map(sum, zip(loc, instruction)))
-            if ship.map[new_pos[0], new_pos[1]] == 1:
-                updated_bot_locations.add(new_pos)
-            else:
-                updated_bot_locations.add(loc)
-    return list(updated_bot_locations)
-
-
-def baseline_strategy(ship: Ship) -> list:
-    complete_instructions = []
-    target_cell = random.choice(ship.dead_ends)
-    bot_locations = ship.open_cells
-
-    while(len(bot_locations) > 1):
-        # once a* search is done uncomment below
-        # instruction_set = a_star_search(random.choice(bot_locations), taget_cell)
-
-        # testing instruction set below
-        instruction_set = [(-1,0),(0,0)]
-        complete_instructions.append(instruction_set)
-        bot_locations = apply_instructions(ship, bot_locations, instruction_set)
-
-    return complete_instructions
-
-
-if __name__ == "__main__":
-    ship = Ship(3)
-    print(ship.map)
-    print('hi',ship.map[1,1])
-    apply_instructions(ship, [(1,1)], [(0, -1),(-1, 0)])
