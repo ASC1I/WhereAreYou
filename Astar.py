@@ -2,7 +2,8 @@ from queue import PriorityQueue
 from Ship import Ship
 import random
 
-random.seed(49) # REMOVE LATER, for testing purposes
+# ------- REMOVE OR COMMENT, FOR TESTING PURPOSES -------
+# random.seed(49)
 #
 # ship = Ship(8)
 #
@@ -12,6 +13,7 @@ random.seed(49) # REMOVE LATER, for testing purposes
 #
 # print(f"Start Cell Example: {startCell}")
 # print(f"Target Cell Example: {targetCell}")
+# -------------------------------------------------------
 
 # Manhattan distance heuristic for A* using a starting cell coordinate and target cell coordinate
 def manhattan_dist(S_coords, G_coords) -> int:
@@ -84,6 +86,3 @@ def construct_instruction_set(grid, startCell, targetCell):
     y_diff = shortest_path[index + 1][1] - shortest_path[index][1]
     instruction_set.append((x_diff, y_diff))
   return instruction_set
-
-#instruction_set = construct_instruction_set()
-#print(f"Instruction Set: {instruction_set}")
