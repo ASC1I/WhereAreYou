@@ -9,6 +9,7 @@ class Ship:
         self.size = size
         self.map = None
         self.open_cells = []
+        self.bot_locations = []
         self.dead_ends = []
         self.generate()
 
@@ -39,7 +40,9 @@ class Ship:
             if len(closed_neighbors) != 0:
                 x, y = random.choice(closed_neighbors)
                 self.open_cell(x, y)
+
         self.dead_ends = self.find_dead_ends()
+        self.bot_locations = self.open_cells
 
     # Of the current cell, open the cell (set value to 1) and add coordinates to opened_cells set.
     def open_cell(self, row: int, col: int) -> None:
@@ -89,4 +92,19 @@ class Ship:
             else:
                 closed_neighbors.append((x, y))
         return closed_neighbors
+
+    # takes a list of tuples which represent directions and updates all bot locations after applying the directions
+    def apply_instructions(self, instruction_set: list) -> None:
+        updated_bot_locations = set()
+        for loc in self.bot_locations:
+            new_pos = loc
+            for instruction in instruction_set:
+                x = new_pos[0] + instruction[0]
+                y = new_pos[1] + instruction[1]
+                if x < 0 or x >= self.size or y < 0 or y >= self.size or self.map[x, y] != 1:
+                    continue
+                else:
+                    new_pos = tuple(map(sum, zip(new_pos, instruction)))
+            updated_bot_locations.add(new_pos)
+        self.bot_locations = list(updated_bot_locations)
 
