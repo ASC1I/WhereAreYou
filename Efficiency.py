@@ -2,11 +2,11 @@ from Ship import Ship
 import random
 from Astar import manhattan_dist
 
-MAX_ITERATIONS = 5000
+MAX_ITERATIONS = 10000
 
 random.seed(50)
 
-ship = Ship(10)
+ship = Ship(60)
 print(ship.map)
 directions = [(0, -1), (0, 1), (-1, 0), (1, 0)]  # up, down, left, right
 target_cell = random.choice(ship.dead_ends)
@@ -30,10 +30,15 @@ def get_neighbor_bl_states(curr_bl_state):
   
   return neighbor_bl_states
 
-# def simulated_annealing(init_bl_state, target_cell, directions) :
-#   x = init_bl_state
-#   prev = dict()
-#   for iter in range[MAX_ITERATIONS]:
-#       random_neighbor_bl_state = random.choice(get_neighbor_bl_states(x))
+def simulated_annealing(init_bl_state, target_cell) :
+  x = init_bl_state
+  print(obj_function(x, target_cell))
+  prev = dict()
+  for i in range(MAX_ITERATIONS):
+      x_prime = random.choice(get_neighbor_bl_states(x))
+      print(obj_function(x, target_cell))
+      if (obj_function(x_prime, target_cell) < obj_function(x, target_cell)):
+        x = x_prime
+        #prev[x] = x_prime
 
-
+simulated_annealing(ship.open_cells, target_cell)
