@@ -7,23 +7,25 @@ import time
 
 MAX_ITERATIONS = 100000
 TEMP = 10000000
-TEMP_ALPHA = 0.98
+TEMP_ALPHA = 0.89
 
 if __name__ == "__main__":
-    ship = Ship(100)
+    ship = Ship(90)
     print(ship.map)
     target_cell = random.choice(ship.dead_ends)
 
-    start_time_eff = time.time()
+    start_time_eff = time.perf_counter()
     efficency_solution, obj_function_results, x = Efficiency.simulated_annealing(ship, target_cell, 2, MAX_ITERATIONS, TEMP, TEMP_ALPHA)
-    end_time_eff = time.time()
-    print(f"Efficiency Solution # Of Moves: {len(efficency_solution)}")
-    print(f"Converged with final objective function result: {obj_function_results[len(obj_function_results)- 1]}")
+    end_time_eff = time.perf_counter()
+    print(Efficiency.give_bot_map(x, ship.size, target_cell))
+    print(len(x))
+    print(f"Efficiency Solution # Of Moves: {len(np.concatenate(np.array(efficency_solution, dtype=object)))}")
+    print(f"Converged with final objective function result: {obj_function_results}")
     print(f"Time Elapsed: {end_time_eff - start_time_eff:.6f}")
 
-    start_time_bl = time.time()
+    start_time_bl = time.perf_counter()
     baseline_solution, baseline_moves = Baseline.baseline_strategy(ship)
-    end_time_bl = time.time()
+    end_time_bl = time.perf_counter()
     print(f"Baseline Solution # Of Moves: {baseline_moves}")
     print(f"Time Elapsed: {end_time_bl - start_time_bl:.6f}")
 

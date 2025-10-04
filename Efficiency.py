@@ -16,16 +16,15 @@ def obj_function(bot_locations, target_cell):
     man_distance_sum += manhattan_dist(bot_location, target_cell)
   return man_distance_sum
 
-def get_neighbor_bl_states(curr_bl_state, ship):
-  neighbor_bl_states = dict()
+# Previously computed all neighboring states. Most likely caused unnecessary computation overhead.
+def get_neighbor_bl_state(curr_bl_state, ship, direction_index):
   neighbor_bl_state = []
-  directions = [[(0, -1)], [(0, 1)], [(-1, 0)], [(1, 0)], [(0, -1), (0, 1)], [(0, 1), (-1, 0)], [(-1, 0), (1, 0)], [(1, 0),(0, -1)]]
+  directions = [[(0, -1)], [(0, 1)], [(-1, 0)], [(1, 0)], [(0, 1), (1, 0)], [(1, 0), (0, -1)], [(0, -1), (-1, 0)], [(-1, 0), (0, 1)], 
+                [(0, -1), (0, -1)], [(0, 1), (0, 1)], [(1, 0), (1, 0)], [(-1, 0), (-1, 0)], [(0, 1), (0, -1)], [(0, -1), (0, 1)], [(-1, 0), (1, 0)], [(1, 0), (-1, 0)]]
 
-  for direction in directions:
-    neighbor_bl_state = ship.apply_instructions(curr_bl_state, direction)
-    neighbor_bl_states[f"{direction}"] = neighbor_bl_state
+  neighbor_bl_state = ship.apply_instructions(curr_bl_state, directions[direction_index])
   
-  return neighbor_bl_states
+  return neighbor_bl_state
 
 # our standard probability formula for simulated annealing.
 def probability(delta, temp):
@@ -51,28 +50,31 @@ def decrease_temp_log(init_temp, current_iteration):
 
 def simulated_annealing(ship, target_cell, cooling_choice, max_iterations, temp, temp_alpha) :
   x = ship.open_cells
-  direction_set = list(get_neighbor_bl_states(x, ship).keys())
+  directions = [[(0, -1)], [(0, 1)], [(-1, 0)], [(1, 0)], [(0, 1), (1, 0)], [(1, 0), (0, -1)], [(0, -1), (-1, 0)], [(-1, 0), (0, 1)], 
+                [(0, -1), (0, -1)], [(0, 1), (0, 1)], [(1, 0), (1, 0)], [(-1, 0), (-1, 0)], [(0, 1), (0, -1)], [(0, -1), (0, 1)], [(-1, 0), (1, 0)], [(1, 0), (-1, 0)]]
   instruction_list = []
   obj_function_results = []
   init_temp = temp
   
   for i in range(max_iterations):
       
-      rand_direction = random.choice(direction_set)
-      x_prime = get_neighbor_bl_states(x, ship)[rand_direction]
+      rand_direction_index = random.randint(0, len(directions) - 1)
+      x_prime = get_neighbor_bl_state(x, ship, rand_direction_index)
       x_obj_result = obj_function(x, target_cell)
       x_prime_obj_result = obj_function(x_prime, target_cell) 
       obj_function_results.append(x_obj_result)
       p = probability(x_prime_obj_result - x_obj_result, temp)
 
-      # if (i == 0):
-      #   print(p)
+      if (i == 0):
+        print(p)
 
       #print(obj_function_results[len(obj_function_results) - 1])
 
+      # if x_obj_result == x_prime_obj_result:
+      #   break
       if x_obj_result == 0: 
         break
-      elif (temp < 1e-50):
+      elif (temp < 1e-10):
         print("Temperature too low! Stopped at iteration: ", i)
         break
 
@@ -85,12 +87,12 @@ def simulated_annealing(ship, target_cell, cooling_choice, max_iterations, temp,
         case 3:
           temp = decrease_temp_log(init_temp, i)
       
-      if x_prime_obj_result < x_obj_result:
+      if x_prime_obj_result <= x_obj_result:
         x = x_prime
-        instruction_list.append(rand_direction)
+        instruction_list.append(directions[rand_direction_index])
       # elif p > np.random.rand() :
       #   x = x_prime
-      #   instruction_list.append(rand_direction)
+      #   instruction_list.append(directions[rand_direction_index])
 
       # x = x_prime
       # instruction_list.append(rand_direction)
