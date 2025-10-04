@@ -16,6 +16,5 @@ def baseline_strategy(ship: Ship) -> list:
         bot_locations = ship.apply_instructions(bot_locations, instruction_set)
         number_of_moves += len(instruction_set)
         complete_instructions.append(instruction_set)
-    print("# of moves taken:", number_of_moves)
-    return complete_instructions
+    return complete_instructions, number_of_moves
 

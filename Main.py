@@ -1,10 +1,29 @@
 from Ship import Ship
 import Baseline
+import Efficiency
 import random
+import numpy as np
+import time 
+
+MAX_ITERATIONS = 100000
+TEMP = 10000000
+TEMP_ALPHA = 0.98
 
 if __name__ == "__main__":
-    ship = Ship(25)
+    ship = Ship(100)
     print(ship.map)
-    solution = Baseline.baseline_strategy(ship)
-    print(solution)
+    target_cell = random.choice(ship.dead_ends)
+
+    start_time_eff = time.time()
+    efficency_solution, obj_function_results, x = Efficiency.simulated_annealing(ship, target_cell, 2, MAX_ITERATIONS, TEMP, TEMP_ALPHA)
+    end_time_eff = time.time()
+    print(f"Efficiency Solution # Of Moves: {len(efficency_solution)}")
+    print(f"Converged with final objective function result: {obj_function_results[len(obj_function_results)- 1]}")
+    print(f"Time Elapsed: {end_time_eff - start_time_eff:.6f}")
+
+    start_time_bl = time.time()
+    baseline_solution, baseline_moves = Baseline.baseline_strategy(ship)
+    end_time_bl = time.time()
+    print(f"Baseline Solution # Of Moves: {baseline_moves}")
+    print(f"Time Elapsed: {end_time_bl - start_time_bl:.6f}")
 
