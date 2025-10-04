@@ -3,8 +3,8 @@ import random
 from treelib import Tree
 from Ship import Ship
 import Astar
-Ss
-random.seed(49)
+
+random.seed(5)
 
 class Data:
     def __init__(self, locations, instructions):
@@ -12,7 +12,7 @@ class Data:
         self.instructions = instructions
 
 
-def BFS(ship: Ship, tree: Tree) -> None:
+def bfs(ship: Ship, tree: Tree) -> None:
     target_cell = random.choice(ship.dead_ends)
     print('target_cell', target_cell)
     root_node_id = tree.root
@@ -35,10 +35,9 @@ def BFS(ship: Ship, tree: Tree) -> None:
             instruction_set = Astar.construct_instruction_set(ship.map, location, target_cell)
             curr_bot_locations = ship.apply_instructions(bot_locations, instruction_set)
 
-            if len(curr_bot_locations) > 1:
+            if len(curr_bot_locations) >= 1:
                 new_node_id = f"node{counter}"
                 counter += 1
-
                 tree.create_node(
                     tag=f"State {new_node_id}",
                     identifier=new_node_id,
@@ -48,12 +47,10 @@ def BFS(ship: Ship, tree: Tree) -> None:
                 fringe.put(new_node_id)
 
 
-def simple_tree_visualization(tree: Tree) -> None:
+def visualize_tree(tree: Tree) -> None:
     root = tree.get_node(tree.root)
     print(f"Root: {root.tag}")
     print(f"  Bot positions: {root.data.locations}")
-    if root.data.instructions:
-        print(f"  Instructions: {root.data.instructions}")
 
     def print_subtree(node, level = 0):
         children = tree.children(node.identifier)
@@ -68,6 +65,29 @@ def simple_tree_visualization(tree: Tree) -> None:
     print_subtree(root)
 
 
+def visualize_leaf_instruction_paths(tree: Tree) -> None:
+    root = tree.get_node(tree.root)
+    def print_path(node, current_path):
+        children = tree.children(node.identifier)
+        if not children and current_path:
+            full_path_str = " -> ".join(current_path)
+            # The 'node' here is the leaf node
+            print(f"Path to Leaf Node '{node.tag}': {full_path_str}")
+            return  # Stop recursion here, as there are no children to process
+
+        for child in children:
+            new_path = current_path[:]
+            instruction_list = child.data.instructions
+            if instruction_list:
+                formatted_instructions = [
+                    f"({tup[0]!r}, {tup[1]!r})" for tup in instruction_list
+                ]
+                instruction_step_str = " & ".join(formatted_instructions)
+                new_path.append(instruction_step_str)
+            print_path(child, new_path)
+    print_path(root, [])
+
+
 if __name__ == "__main__":
     ship = Ship(3)
     print("Ship map:")
@@ -80,5 +100,6 @@ if __name__ == "__main__":
         data=Data(ship.open_cells, None)
     )
 
-    BFS(ship, tree)
-    simple_tree_visualization(tree)
+    bfs(ship, tree)
+    visualize_tree(tree)
+    visualize_leaf_instruction_paths(tree)

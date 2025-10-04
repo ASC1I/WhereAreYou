@@ -103,6 +103,7 @@ class Ship:
                 if x < 0 or x >= self.size or y < 0 or y >= self.size or self.map[x, y] != 1:
                     continue
                 else:
+                    # the following returns (a,b) + (c,d) = (a+c, b+d)
                     new_pos = tuple(map(sum, zip(new_pos, instruction)))
             updated_bot_locations.add(new_pos)
         return list(updated_bot_locations)
