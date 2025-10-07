@@ -3,21 +3,20 @@ import random
 from treelib import Tree, Node
 from Ship import Ship
 import Astar
+import Baseline
+import numpy as np
 
-random.seed(21)
+#random.seed(21)
 
 counter = 0
-
 def increment_counter():
     global counter
     counter += 1
-
 
 class Data:
     def __init__(self, locations: list, direction: tuple):
         self.locations = locations
         self.direction = direction
-
 
 def generate_lookup_table(ship: Ship, target_cell: tuple) -> dict:
     lookup_table = {}
@@ -28,7 +27,6 @@ def generate_lookup_table(ship: Ship, target_cell: tuple) -> dict:
         instruction = Astar.construct_instruction_set(ship.map, location, target_cell)
         lookup_table[location] = instruction
     return lookup_table
-
 
 def find_farthest_cell(lookup_table: dict, locations: list) -> tuple:
     farthest_cell = None
@@ -41,15 +39,13 @@ def find_farthest_cell(lookup_table: dict, locations: list) -> tuple:
                 farthest_cell = location
     return farthest_cell
 
-
 def gen_children(tree: Tree, parent: Node, ship: Ship, locations: list) -> list:
     directions = [(0, -1), (0, 1), (-1, 0), (1, 0)]  # left, right, up, down
     children = []  # List of Node
     for direction in directions:
         if parent.data.direction and tuple(map(sum, zip(direction, parent.data.direction))) == (0, 0):
             continue
-        new_locations = ship.apply_instructions(locations,
-                                                [direction])  # Comeback and Prune new_locations with existing locations
+        new_locations = ship.apply_instructions(locations,[direction])  # Comeback and Prune new_locations with existing locations
         # print("direction:", direction)
         if len(new_locations) >= 1:
             node = tree.create_node(
@@ -60,7 +56,6 @@ def gen_children(tree: Tree, parent: Node, ship: Ship, locations: list) -> list:
             increment_counter()
             children.append(node)
     return children
-
 
 def a_star_optimality(ship: Ship, tree: Tree) -> int:
     target_cell = random.choice(ship.dead_ends)
@@ -80,7 +75,7 @@ def a_star_optimality(ship: Ship, tree: Tree) -> int:
         priority, curr_node = fringe.get()
         # print(f"id: {curr_node.identifier}")
         # print(f"priority: {priority}")
-        if curr_node.data.locations == [target_cell]:
+        if len(curr_node.data.locations) == 1:
             print("Solution found!")
             return curr_node.identifier
         depth = tree.level(curr_node.identifier)
@@ -95,14 +90,40 @@ def a_star_optimality(ship: Ship, tree: Tree) -> int:
             # print(f"cost: {cost}")
             fringe.put((cost, child))
 
+def display_steps(ship:Ship, solution:list) -> None:
+    display = np.full((ship.size, ship.size), " ")
+    for i in range(ship.size):
+        for j in range(ship.size):
+            if ship.map[i,j] == 1:
+                display[i, j] = "0"
+            else:
+                display[i, j] = "#"
+    print(display)
+    curr_bot_location = ship.open_cells
+    for dir in solution:
+        if dir == (0, -1):
+            print("move LEFT")
+        elif dir == (0, 1):
+            print("move RIGHT")
+        elif dir == (1, 0):
+            print("move DOWN")
+        else:
+            print("move UP")
+        for loc in curr_bot_location:
+            display[loc[0]][loc[1]] = " "
+        curr_bot_location = ship.apply_instructions(curr_bot_location, [dir])
+        for loc in curr_bot_location:
+            display[loc[0]][loc[1]] = "0"
+        print(display)
 
 if __name__ == "__main__":
-    ship = Ship(5)
+    ship = Ship(4)
     print("Ship map:")
     print(ship.map)
     tree = Tree()
     target_id = a_star_optimality(ship, tree)
     target_node = tree.get_node(target_id)
+    baseline_solution, baseline_moves = Baseline.baseline_strategy(ship)
     if target_node is None:
         print(f"Node {target_id} not found in tree")
     else:
@@ -112,8 +133,9 @@ if __name__ == "__main__":
             if getattr(cur, 'data', None) is not None and cur.data.direction is not None:
                 instrs.append(cur.data.direction)
             cur = tree.parent(cur.identifier)
-
         instrs = instrs[::-1]
         print(f"Instructions to reach node {target_id}: {instrs}")
-
+        print(f"baseline moves: {baseline_moves}")
     # tree.show()
+
+    display_steps(ship, instrs)
