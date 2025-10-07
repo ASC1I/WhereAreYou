@@ -1,30 +1,31 @@
 from Ship import Ship
-import Baseline
-import Efficiency
+from Baseline import baseline_strategy
+from Efficiency import hill_climbing, give_bot_map, generate_sd_lookup_table
 import random
 import numpy as np
 import time 
 
 MAX_ITERATIONS = 100000
-TEMP = 10000000
-TEMP_ALPHA = 0.89
 
 if __name__ == "__main__":
-    ship = Ship(90)
+    ship = Ship(50)
     print(ship.map)
     target_cell = random.choice(ship.dead_ends)
+    init_bot_locations = ship.open_cells
+    lookup_table = generate_sd_lookup_table(ship, init_bot_locations, target_cell)
 
     start_time_eff = time.perf_counter()
-    efficency_solution, obj_function_results, x = Efficiency.simulated_annealing(ship, target_cell, 2, MAX_ITERATIONS, TEMP, TEMP_ALPHA)
+    efficency_solution, obj_function_results, x = hill_climbing(ship, lookup_table, MAX_ITERATIONS)
     end_time_eff = time.perf_counter()
-    print(Efficiency.give_bot_map(x, ship.size, target_cell))
+    print(give_bot_map(x, ship.size, target_cell))
     print(len(x))
-    print(f"Efficiency Solution # Of Moves: {len(np.concatenate(np.array(efficency_solution, dtype=object)))}")
+    print(f"Efficiency Soltuion # Of Moves: {len(efficency_solution)}")
+    # print(f"Efficiency Solution # Of Moves: {len(np.concatenate(np.array(efficency_solution, dtype=object)))}")
     print(f"Converged with final objective function result: {obj_function_results}")
     print(f"Time Elapsed: {end_time_eff - start_time_eff:.6f}")
 
     start_time_bl = time.perf_counter()
-    baseline_solution, baseline_moves = Baseline.baseline_strategy(ship)
+    baseline_solution, baseline_moves = baseline_strategy(ship, init_bot_locations)
     end_time_bl = time.perf_counter()
     print(f"Baseline Solution # Of Moves: {baseline_moves}")
     print(f"Time Elapsed: {end_time_bl - start_time_bl:.6f}")
