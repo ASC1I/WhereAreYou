@@ -2,7 +2,6 @@ import Astar
 from Ship import Ship
 import random
 import numpy as np
-import time
 
 def give_bot_map(bot_locations, ship_size, target_cell) :
   bot_map = np.full((ship_size, ship_size), " ")
@@ -32,67 +31,35 @@ def sd_obj_function(lookup_table: dict, curr_bot_locations: list):
       continue
   return shortest_distance_sum
     
-
 # Previously computed all neighboring states. Most likely caused unnecessary computation overhead.
-def get_neighbor_bl_state(curr_bl_state, ship, direction_index):
-  neighbor_bl_state = []
-  directions = [[(0, -1)], [(0, 1)], [(-1, 0)], [(1, 0)]]
+def get_neighbor_bl_state(curr_bl_state, ship, directions, direction_index):
   neighbor_bl_state = ship.apply_instructions(curr_bl_state, directions[direction_index])
   return neighbor_bl_state
 
-def hill_climbing(ship, sd_lookup_table: dict, max_iterations: int) :
+def hill_climbing(ship, sd_lookup_table: dict, directions: list, max_iterations: int) :
   x = ship.open_cells
-  directions = [[(0, -1)], [(0, 1)], [(-1, 0)], [(1, 0)]]
+  directions_used = [False] * len(directions)
   instruction_list = []
   obj_function_results = []
-  movesPerformed = 0
 
   for i in range(max_iterations):
-      movesPerformed = 0
-      for direction_index in range(len(directions) - 1):
-        x_prime = get_neighbor_bl_state(x, ship, direction_index)
-        x_obj_result = sd_obj_function(sd_lookup_table, x)
-        x_prime_obj_result = sd_obj_function(sd_lookup_table, x_prime)
-        obj_function_results.append(x_obj_result)
-        
-        if x_prime_obj_result < x_obj_result:
-          x = x_prime
-          instruction_list.append(directions[direction_index])
-          break
-        movesPerformed += 1
-      if movesPerformed == len(directions) - 1:
-        print("tested all directions and failed to find a better path")
+      avail_direction_indices = [index for index, used in enumerate(directions_used) if not used]
+      random_direction_index = random.choice(avail_direction_indices)
+      x_prime = get_neighbor_bl_state(x, ship, directions, random_direction_index)
+      directions_used[random_direction_index] = True
+      x_obj_result = sd_obj_function(sd_lookup_table, x)
+      x_prime_obj_result = sd_obj_function(sd_lookup_table, x_prime)
+      obj_function_results.append(x_obj_result)
+      
+      if x_prime_obj_result < x_obj_result:
+        directions_used = [False] * len(directions)
+        x = x_prime
+        instruction_list.append(directions[random_direction_index])
+      if all(used == True for used in directions_used):
         break
 
   return instruction_list, obj_function_results, x
 
 # ------- REMOVE OR COMMENT, FOR TESTING PURPOSES -------
-# random.seed(50)
-# ship = Ship(50)
-
-# MAX_ITERATIONS = 1000000
-
-# target_cell = random.choice(ship.dead_ends)
-# init_bot_locations = ship.open_cells
-
-# print(ship.map)
-# print(f"Target Cell Example: {target_cell}")
-
-# print(give_bot_map(init_bot_locations, ship.size, target_cell))
-# lookup_table = generate_sd_lookup_table(ship, init_bot_locations, target_cell)
-# shortest_distance_sum = sd_obj_function(lookup_table, init_bot_locations)
-
-# print(len(ship.open_cells))
-# start_time = time.perf_counter()
-# instruction_list, obj_function_results, x = hill_climbing(ship.open_cells, lookup_table, MAX_ITERATIONS)
-# end_time = time.perf_counter()
-# print(end_time - start_time)
-# print(len(x))
-# print(obj_function_results)
 
 # -------------------------------------------------------
-
-
-# 1. Use a lookup table instead of computing manhattan distances every iteration. Also use Astar to pre-compute.
-# 2. Fix termination logic (remove random direction selection)
-# 3. Increase neighborhood size and see if it improves time

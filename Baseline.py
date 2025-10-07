@@ -2,10 +2,9 @@ import Ship
 import Astar
 import random
 
-def baseline_strategy(ship: Ship, bot_locations) -> list:
+def baseline_strategy(ship: Ship, target_cell, bot_locations) -> list:
     number_of_moves = 0
     complete_instructions = []
-    target_cell = random.choice(ship.dead_ends)
 
     while(len(bot_locations) > 1):
         start_cell = random.choice(bot_locations)
@@ -15,5 +14,5 @@ def baseline_strategy(ship: Ship, bot_locations) -> list:
         bot_locations = ship.apply_instructions(bot_locations, instruction_set)
         number_of_moves += len(instruction_set)
         complete_instructions.append(instruction_set)
-    return complete_instructions, number_of_moves
+    return complete_instructions, number_of_moves, bot_locations
 
