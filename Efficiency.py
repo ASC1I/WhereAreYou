@@ -36,13 +36,14 @@ def get_neighbor_bl_state(curr_bl_state, ship, directions, direction_index):
   neighbor_bl_state = ship.apply_instructions(curr_bl_state, directions[direction_index])
   return neighbor_bl_state
 
-def hill_climbing(ship, sd_lookup_table: dict, directions: list, max_iterations: int) :
+def hill_climbing(ship, sd_lookup_table: dict, directions: list) :
   x = ship.open_cells
   directions_used = [False] * len(directions)
   instruction_list = []
   obj_function_results = []
 
-  for i in range(max_iterations):
+  while not all(directions_used):
+      
       avail_direction_indices = [index for index, used in enumerate(directions_used) if not used]
       random_direction_index = random.choice(avail_direction_indices)
       x_prime = get_neighbor_bl_state(x, ship, directions, random_direction_index)
@@ -55,8 +56,6 @@ def hill_climbing(ship, sd_lookup_table: dict, directions: list, max_iterations:
         directions_used = [False] * len(directions)
         x = x_prime
         instruction_list.append(directions[random_direction_index])
-      if all(used == True for used in directions_used):
-        break
 
   return instruction_list, obj_function_results, x
 
