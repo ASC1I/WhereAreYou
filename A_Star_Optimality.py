@@ -100,6 +100,20 @@ def a_star_optimality(ship: Ship, tree: Tree) -> int:
             # print(f"cost: {cost}")
             fringe.put((cost, child))
 
+def choose_target_cell2(ship: Ship, locations: list, lookup: dict[tuple, int]) -> tuple:
+    candidates = ship.open_cells
+    min_sum = sum(lookup.values())
+    target_cell = None
+    for cand in candidates:
+        curr_sum = 0
+        for location in locations:
+            curr_sum += lookup[(cand, location)]
+        if curr_sum < min_sum:
+            min_sum = curr_sum
+            target_cell = cand
+    return target_cell
+
+
 # THIS CODE TO FIND THE GEOMETRIC MEDIAN WAS COPIED
 def choose_target_cell(ship: Ship, locations: list) -> tuple:
     # Candidates to choose from: prefer any open cell
@@ -171,7 +185,7 @@ def find_farthest_cell_2(distance_table: dict, locations: list, target_cell: tup
 
 def a_star_optimality_2(ship: Ship, tree: Tree) -> int:
     distance_table = generate_distance_table(ship)
-    target_cell = choose_target_cell(ship, ship.open_cells)
+    target_cell = choose_target_cell2(ship, ship.open_cells, distance_table)
     # print(f"Chosen target cell: {target_cell}")
     fringe = PriorityQueue()  # tuple[depth(TreeNode) + find_farthest_cell(TreeNode.data.locations), TreeNode]
 
@@ -192,7 +206,7 @@ def a_star_optimality_2(ship: Ship, tree: Tree) -> int:
             print(f"Chosen target cell: {target_cell}")
             firstInteration = False
         else:
-            target_cell = choose_target_cell(ship, curr_node.data.locations)
+            target_cell = choose_target_cell2(ship, curr_node.data.locations, distance_table)
             curr_node.data.target_cell = target_cell
         # print(f"id: {curr_node.identifier}")
         # print(f"priority: {priority}")
@@ -240,13 +254,13 @@ def display_steps(ship: Ship, solution: list, targets: list) -> None:
             print(f"Target cell: {targets.pop(0)}")
         print(display)
 
-random.seed(268)
+random.seed(12)
 if __name__ == "__main__":
-    ship = Ship(7)
+    ship = Ship(6)
     print("Ship map:")
     print(ship.map)
     tree = Tree()
-    target_id = a_star_optimality(ship, tree)
+    target_id = a_star_optimality_2(ship, tree)
     target_node = tree.get_node(target_id)
     if target_node is None:
         print(f"Node {target_id} not found in tree")
@@ -268,4 +282,4 @@ if __name__ == "__main__":
         print(f"Instructions to reach node {target_id}: {instrs}")
         print(f"Number of total moves: {len(instrs)}")
     # tree.show()
-    #display_steps(ship, instrs, targets)
+    display_steps(ship, instrs, targets)
