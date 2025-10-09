@@ -3,7 +3,7 @@ from Ship import Ship
 import random
 
 # Manhattan distance heuristic for A* using a starting cell coordinate and target cell coordinate
-def manhattan_dist(S_coords, G_coords) -> int:
+def manhattan_distance(S_coords, G_coords) -> int:
   S_coord_x = S_coords[0]
   S_coord_y = S_coords[1]
   G_coord_x = G_coords[0]
@@ -29,7 +29,7 @@ def find_child_coords(grid, parent_coords) -> list:
 # Perform A* search given a starting coordinate and goal coordinate to find the shortest path.
 def a_star_search(grid, S_coords, G_coords) :
   fringe = PriorityQueue()
-  fringe.put((manhattan_dist(S_coords, G_coords), S_coords))
+  fringe.put((manhattan_distance(S_coords, G_coords), S_coords))
   prev = dict()
   dist_from_S = dict()
   dist_from_S[S_coords] = 0
@@ -37,7 +37,6 @@ def a_star_search(grid, S_coords, G_coords) :
   while fringe.qsize() > 0:
     priority, curr_coords = fringe.get()
     curr_neighbor_coords = find_child_coords(grid, curr_coords)
-
     if curr_coords == G_coords:
       return "Success!", curr_coords, prev, dist_from_S
     for neighbor_coords in curr_neighbor_coords:
@@ -45,7 +44,8 @@ def a_star_search(grid, S_coords, G_coords) :
       if neighbor_coords not in dist_from_S or dist_from_S[neighbor_coords] > cost_to_neighbor:
         dist_from_S[neighbor_coords] = cost_to_neighbor
         prev[neighbor_coords] = curr_coords
-        fringe.put((cost_to_neighbor + manhattan_dist(neighbor_coords, G_coords), neighbor_coords))
+        #fringe.put((cost_to_neighbor + manhattan_distance(neighbor_coords, G_coords), neighbor_coords))
+        fringe.put((manhattan_distance(neighbor_coords, G_coords), neighbor_coords))
   return "Fail!", dist_from_S
 
 # Using the previous explored nodes (prev) from A*, this function constructs the shortest path from the explored nodes. 
