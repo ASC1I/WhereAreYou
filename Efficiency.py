@@ -1,9 +1,9 @@
-from Astar import construct_instruction_set, manhattan_distance
+from queue import PriorityQueue
 from Ship import Ship
 import random
 import numpy as np
 import time
-import itertools
+import math
 
 def give_bot_map(ship: Ship, curr_bot_locations: list, target_cell: int) :
   bot_map = np.full((ship.size, ship.size), " ")
@@ -33,8 +33,6 @@ def generate_targetless_sd_lookup_table(ship: Ship):
       if bot_location == target_cell: 
         continue
       else: 
-        if bot_location == (1, 6) and target_cell == ():
-          print(bot_location)
         curr_bot_manhattan_distance = manhattan_distance(bot_location, target_cell)
         lookup_table[bot_location] = curr_bot_manhattan_distance
     target_table[target_cell] = lookup_table
@@ -56,66 +54,58 @@ def get_neighbor_bl_state(curr_bl_state, ship, directions, direction_index):
   return neighbor_bl_state
 
 
-def hill_climbing(ship: Ship, sdt_lookup_table: dict, de_lookup_table: dict, target_cell: int, directions: list) :
-  start_time_hc = time.perf_counter()
+def hill_climbing(ship: Ship, sdt_lookup_table: dict, dead_ends_indices: list, directions: list, target_cell: tuple) :
   x = ship.open_cells
-  directions_used = [False] * len(directions)
+  direction_indices = list(range(len(directions)))
   instruction_list = []
   obj_function_results = []
+  all_directions_used = False
 
-  while not all(directions_used):
-      
-    avail_direction_indices = [index for index, used in enumerate(directions_used) if not used]
-    random_direction_index = random.choice(avail_direction_indices)
-
-    x_prime = get_neighbor_bl_state(x, ship, directions, random_direction_index)
-    directions_used[random_direction_index] = True
-
+  while all_directions_used == False: 
+    random.shuffle(direction_indices)
     x_obj_result = sd_obj_function(sdt_lookup_table, x)
-    x_prime_obj_result = sd_obj_function(sdt_lookup_table, x_prime)
     obj_function_results.append(x_obj_result)
-      
-    if x_obj_result == 0:
-      break
-    if x_prime_obj_result < x_obj_result:
-      directions_used = [False] * len(directions)
-      x = x_prime
-      instruction_list.append(directions[random_direction_index])
-  end_time_hc = time.perf_counter()
 
-  print(f"HC time: {end_time_hc - start_time_hc}")
-  
-  start_time_bl = time.perf_counter()
-  complete_instructions, baseline_moves, baseline_bot_locations = baseline_with_a_twist(ship, x, target_cell, de_lookup_table)
-  end_time_bl = time.perf_counter()
-  print(f"Modified Baseline Time: {end_time_bl - start_time_bl}")
+    for direction_index in direction_indices: 
+      x_prime = get_neighbor_bl_state(x, ship, directions, direction_index)
+      x_prime_obj_result = sd_obj_function(sdt_lookup_table, x_prime)
+
+      if x_prime_obj_result < x_obj_result: 
+        x = x_prime 
+        instruction_list.append(directions[direction_index])
+        break
+      elif direction_index == direction_indices[len(direction_indices) - 1] or x_obj_result == 0:
+        all_directions_used = True
+        break
+  complete_instructions, baseline_moves, baseline_bot_locations = baseline_with_a_twist(ship, dead_ends_indices, x, target_cell)
   instruction_list = instruction_list + complete_instructions
   x = baseline_bot_locations
-  baseline_moves = 0
-  return instruction_list, obj_function_results, baseline_moves, x
+  return instruction_list, obj_function_results, baseline_moves, x 
 
 
-def get_dynamic_target_cell(ship: Ship, curr_bot_locations: list, dead_end_lookup_table: dict):
-    best_cell = None
-    min_total_dist = float('inf')
-    
-    for dead_end in ship.dead_ends:
-        total_dist = 0
-        for curr_bot_location in curr_bot_locations:
-          if (dead_end != curr_bot_location):
-            total_dist += dead_end_lookup_table[(dead_end)][(curr_bot_location)]
-        if total_dist < min_total_dist:
-          min_total_dist = total_dist
-          best_cell = dead_end
-    return best_cell
+def get_dynamic_target_cell(ship: Ship, bot_locations: list, dead_ends_indices: list, target_cell: tuple):
+  x_coords, y_coords = zip(*bot_locations)
 
+  x_min, x_max = min(x_coords), max(x_coords)
+  y_min, y_max = min(y_coords), max(y_coords)
 
-def baseline_with_a_twist(ship: Ship, bot_locations: list, target_cell: int, dead_end_lookup_table: dict): 
+  random.shuffle(dead_ends_indices)
+
+  for dead_end_index in dead_ends_indices: 
+    if x_min <= ship.dead_ends[dead_end_index][0] <= x_max and y_min <= ship.dead_ends[dead_end_index][1] <= y_max: 
+      target_cell = ship.dead_ends[dead_end_index]
+      return target_cell
+  
+  return target_cell
+  
+
+def baseline_with_a_twist(ship: Ship, dead_ends_indices: list, bot_locations: list, target_cell: tuple): 
   number_of_moves = 0
   complete_instructions = []
   dynamic_target_cell = target_cell
   while len(bot_locations) > 1:
-    #dynamic_target_cell = get_dynamic_target_cell(ship, bot_locations, dead_end_lookup_table)
+    if len(bot_locations) > math.floor(len(ship.open_cells) * 0.01):
+      dynamic_target_cell = get_dynamic_target_cell(ship, bot_locations, dead_ends_indices, target_cell)
     start_cell = random.choice(bot_locations)
     if start_cell == dynamic_target_cell:
       continue
@@ -125,52 +115,120 @@ def baseline_with_a_twist(ship: Ship, bot_locations: list, target_cell: int, dea
     complete_instructions.append(instruction_set)
   return complete_instructions, number_of_moves, bot_locations
 
+# Manhattan distance heuristic for A* using a starting cell coordinate and target cell coordinate
+def manhattan_distance(S_coords, G_coords) -> int:
+  S_coord_x = S_coords[0]
+  S_coord_y = S_coords[1]
+  G_coord_x = G_coords[0]
+  G_coord_y = G_coords[1]
+  return abs(S_coord_x - G_coord_x) + abs(S_coord_y - G_coord_y)
+
+# Given a parent coordinate, find its child (neighboring) coordinates
+def find_child_coords(grid, parent_coords) -> list:
+  child_coords = []
+  directions = [(0, -1), (0, 1), (-1, 0), (1, 0)]  # up, down, left, right
+  row = parent_coords[0]
+  col = parent_coords[1]
+
+  for dx, dy in directions: 
+    x, y = row + dx, col + dy
+    if x < 0 or x >= len(grid) or y < 0 or y >= len(grid) or grid[x, y] != 1:
+      continue
+    else: 
+      child_coords.append((x, y))
+  return child_coords 
+
+# Perform A* search given a starting coordinate and goal coordinate to find the shortest path.
+def gbfs(grid, S_coords, G_coords) :
+  fringe = PriorityQueue()
+  fringe.put((manhattan_distance(S_coords, G_coords), S_coords))
+  prev = dict()
+  visited_states = set()
+
+  while fringe.qsize() > 0:
+    priority, curr_coords = fringe.get()
+    visited_states.add(curr_coords)
+    curr_neighbor_coords = find_child_coords(grid, curr_coords)
+    if curr_coords == G_coords:
+      return "Success!", curr_coords, prev, visited_states
+    for neighbor_coords in curr_neighbor_coords:
+      if neighbor_coords not in visited_states:
+        prev[neighbor_coords] = curr_coords
+        fringe.put((manhattan_distance(neighbor_coords, G_coords), neighbor_coords))
+  return "Fail!", visited_states
+
+# Using the previous explored nodes (prev) from A*, this function constructs the shortest path from the explored nodes. 
+def find_shortest_path(prev, S_coords, G_coords):
+  shortest_path = [G_coords]
+  pointer_coords = G_coords
+
+  # Iterate until we reach starting coordinates. Add to shortest path list if coordinate shows up as a key and value.
+  while prev[pointer_coords] != S_coords:
+    shortest_path.append(prev[pointer_coords])
+    pointer_coords = prev[pointer_coords]
+
+  shortest_path.append(S_coords)
+  shortest_path.reverse()
+  return shortest_path
+
+# Given a coordinates from start to end cell, construct its instruction set by taking differences in sequence of coordinates.
+def construct_instruction_set(grid, startCell, targetCell):
+  results = gbfs(grid, startCell, targetCell)
+  shortest_path = find_shortest_path(results[2], startCell, targetCell)
+
+  instruction_set = []
+  for index in range(len(shortest_path) - 1):
+    x_diff = shortest_path[index + 1][0] - shortest_path[index][0]
+    y_diff = shortest_path[index + 1][1] - shortest_path[index][1]
+    instruction_set.append((x_diff, y_diff))
+  return instruction_set
+
 
 
 
 # ------- REMOVE OR COMMENT, FOR TESTING PURPOSES -------
-random.seed(20)
-ship = Ship(100)
-target_cell = random.choice(ship.dead_ends)
+# ship = Ship(80)
+# target_cell = random.choice(ship.dead_ends)
+# print(math.floor(len(ship.open_cells) * 0.01))
 
-#directions = [[(0, -1)], [(0, 1)], [(-1, 0)], [(1, 0)]]
-directions = [
-    [(0, -1)],
-    [(0, 1)],
-    [(-1, 0)],
-    [(1, 0)],
-    [(0, 1), (0, -1)],
-    [(0, 1), (-1, 0)],
-    [(0, 1), (1, 0)],
-    [(0, -1), (0, 1)],
-    [(0, -1), (0, -1)],
-    [(0, -1), (-1, 0)],
-    [(0, -1), (1, 0)],
-    [(-1, 0), (0, 1)],
-    [(-1, 0), (0, -1)],
-    [(-1, 0), (-1, 0)],
-    [(-1, 0), (1, 0)],
-    [(1, 0), (0, 1)],
-    [(1, 0), (0, -1)],
-    [(1, 0), (-1, 0)],
-    [(1, 0), (1, 0)]]
+# #directions = [[(0, -1)], [(0, 1)], [(-1, 0)], [(1, 0)]]
+# directions = [
+#     [(0, -1)],
+#     [(0, 1)],
+#     [(-1, 0)],
+#     [(1, 0)],
+#     [(0, 1), (0, -1)],
+#     [(0, 1), (-1, 0)],
+#     [(0, 1), (1, 0)],
+#     [(0, -1), (0, 1)],
+#     [(0, -1), (0, -1)],
+#     [(0, -1), (-1, 0)],
+#     [(0, -1), (1, 0)],
+#     [(-1, 0), (0, 1)],
+#     [(-1, 0), (0, -1)],
+#     [(-1, 0), (-1, 0)],
+#     [(-1, 0), (1, 0)],
+#     [(1, 0), (0, 1)],
+#     [(1, 0), (0, -1)],
+#     [(1, 0), (-1, 0)],
+#     [(1, 0), (1, 0)]]
 
-sdt_lookup_table = generate_sd_lookup_table(ship, target_cell)
-de_lookup_table = generate_targetless_sd_lookup_table(ship)
 
-print("computed look up tables")
+# sdt_lookup_table = generate_sd_lookup_table(ship, target_cell)
+# dead_ends_indices = ship.dead_ends_indices.copy()
+# print("------ Computed lookup table and made a copy of dead end indices -------")
 
-start_time_one = time.perf_counter()
-instruction_list_one, obj_function_results_one, baseline_moves, x_one = hill_climbing(ship, sdt_lookup_table, de_lookup_table, target_cell, directions)
-end_time_one = time.perf_counter()
+# start_time_one = time.perf_counter()
+# instruction_list_one, obj_function_results_one, baseline_moves, x_one = hill_climbing(ship, sdt_lookup_table, dead_ends_indices, directions, target_cell)
+# end_time_one = time.perf_counter()
 
-print(f"Instruction set length: {len([direction for sequence in instruction_list_one for direction in sequence])}")
-print(f"Target Cell: {target_cell}")
-print(f"Baseline Moves: {baseline_moves}")
-print(f"Last 25 Object Function Results: {obj_function_results_one[-25:]}")
-print(f"Total # of initial potential bots: {len(ship.open_cells)}")
-print(f"Total # of remaining potential bots: {len(x_one)}")
-if len(x_one) == 1: 
-  print(f"Final bot location: {x_one}")
-print(f"Total time (sec) computation time: {end_time_one - start_time_one}")
+# print(f"Instruction set length: {len([direction for sequence in instruction_list_one for direction in sequence])}")
+# print(f"Target Cell: {target_cell}")
+# print(f"Baseline Moves: {baseline_moves}")
+# print(f"Last 25 Object Function Results: {obj_function_results_one[-25:]}")
+# print(f"Total # of initial potential bots: {len(ship.open_cells)}")
+# print(f"Total # of remaining potential bots: {len(x_one)}")
+# if len(x_one) == 1: 
+#   print(f"Final bot location: {x_one}")
+# print(f"Total time (sec) computation time: {end_time_one - start_time_one}")
 # -------------------------------------------------------

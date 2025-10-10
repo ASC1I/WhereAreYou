@@ -10,6 +10,7 @@ class Ship:
         self.map = None
         self.open_cells = []
         self.dead_ends = []
+        self.dead_ends_indices = []
         self.generate()
 
     def generate(self) -> None:
@@ -41,6 +42,7 @@ class Ship:
                 self.open_cell(x, y)
 
         self.dead_ends = self.find_dead_ends()
+        self.dead_ends_indices = list(range(len(self.dead_ends)))
         self.bot_locations = self.open_cells
 
     # Of the current cell, open the cell (set value to 1) and add coordinates to opened_cells set.
