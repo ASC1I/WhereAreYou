@@ -187,11 +187,105 @@ def construct_instruction_set(grid, startCell, targetCell):
 
 
 # ------- REMOVE OR COMMENT, FOR TESTING PURPOSES -------
-# ship = Ship(80)
-# target_cell = random.choice(ship.dead_ends)
-# print(math.floor(len(ship.open_cells) * 0.01))
+#random.seed(25)
+ship = Ship(50)
+target_cell = random.choice(ship.dead_ends)
 
-# #directions = [[(0, -1)], [(0, 1)], [(-1, 0)], [(1, 0)]]
+def get_cell_environment_data(ship: Ship):
+  open_cells_environment_lookup_table = dict()
+  open_cell_environment_template = {
+    "hasVerticalHallway": 1,
+    "hasHorizontalHallway" : 1,
+    "hasSouthWestJunction" : 1,
+    "hasSouthEastJunction" : 1,
+    "hasNorthWestJunction" : 1,
+    "hasNorthEastJunction" : 1, 
+    "hasNorthDeadendExit" : 1,
+    "hasWestDeadendExit" : 1,
+    "hasSouthDeadendExit" : 1, 
+    "hasEastDeadendExit" : 1}
+
+  for open_cell in ship.open_cells:
+    curr_open_cell_closed_neighbors = ship.find_all_closed_neighbors(open_cell[0], open_cell[1])
+    curr_open_cell_environment_data = open_cell_environment_template.copy()
+    if open_cell[1] == 0 or (open_cell[0], open_cell[1] - 1) in curr_open_cell_closed_neighbors:
+      curr_open_cell_environment_data["hasNorthWestJunction"] = 0
+      curr_open_cell_environment_data["hasNorthEastJunction"] = 0
+      curr_open_cell_environment_data["hasNorthDeadendExit"] = 0
+      curr_open_cell_environment_data["hasVerticalHallway"] = 0
+    if open_cell[0] == 0 or (open_cell[0] - 1, open_cell[1]) in curr_open_cell_closed_neighbors:
+      curr_open_cell_environment_data["hasNorthWestJunction"] = 0
+      curr_open_cell_environment_data["hasSouthWestJunction"] = 0
+      curr_open_cell_environment_data["hasWestDeadendExit"] = 0
+      curr_open_cell_environment_data["hasHorizontalHallway"] = 0
+    if open_cell[1] == ship.size - 1 or (open_cell[0], open_cell[1] + 1) in curr_open_cell_closed_neighbors:
+      curr_open_cell_environment_data["hasSouthWestJunction"] = 0
+      curr_open_cell_environment_data["hasSouthEastJunction"] = 0
+      curr_open_cell_environment_data["hasSouthDeadendExit"] = 0
+      curr_open_cell_environment_data["hasVerticalHallway"] = 0
+    if open_cell[0] == ship.size - 1 or (open_cell[0] + 1, open_cell[1]) in curr_open_cell_closed_neighbors:
+      curr_open_cell_environment_data["hasNorthEastJunction"] = 0
+      curr_open_cell_environment_data["hasSouthEastJunction"] = 0
+      curr_open_cell_environment_data["hasEastDeadendExit"] = 0
+      curr_open_cell_environment_data["hasHorizontalHallway"] = 0
+    if any(curr_open_cell_environment_data[j] for j in ["hasVerticalHallway", "hasHorizontalHallway","hasNorthWestJunction", "hasNorthEastJunction", "hasSouthEastJunction", "hasSouthWestJunction"]):
+      curr_open_cell_environment_data["hasNorthDeadendExit"] = 0
+      curr_open_cell_environment_data["hasWestDeadendExit"] = 0
+      curr_open_cell_environment_data["hasSouthDeadendExit"] = 0
+      curr_open_cell_environment_data["hasEastDeadendExit"] = 0
+
+    open_cells_environment_lookup_table[open_cell] = curr_open_cell_environment_data.copy()
+  
+  return open_cells_environment_lookup_table
+
+def get_bot_location_environment_count(cell_environment_data: dict, bot_locations: list):
+  bot_location_environment_count = {
+    "totalVerticalHallways": 0,
+    "totalHorizontalHallways" : 0,
+    "totalSouthWestJunctions" : 0,
+    "totalSouthEastJunctions" : 0,
+    "totalNorthWestJunctions" : 0,
+    "totalNorthEastJunctions" : 0, 
+    "totalNorthDeadendExits" : 0,
+    "totalWestDeadendExits" : 0,
+    "totalSouthDeadendExits" : 0, 
+    "totalEastDeadendExits" : 0
+  }
+  for bot_location in bot_locations: 
+    bot_location_environment_data = cell_environment_data[(bot_location)]
+    for environment_key in bot_location_environment_data: 
+      if environment_key == "hasVerticalHallway" and bot_location_environment_data[environment_key] == 1:
+        bot_location_environment_count["totalVerticalHallways"] += 1
+      if environment_key == "hasHorizontalHallway" and bot_location_environment_data[environment_key] == 1: 
+        bot_location_environment_count["totalHorizontalHallways"] += 1
+      if environment_key == "hasSouthWestJunction" and bot_location_environment_data[environment_key] == 1: 
+        bot_location_environment_count["totalSouthWestJunctions"] += 1
+      if environment_key == "hasSouthEastJunction" and bot_location_environment_data[environment_key] == 1: 
+        bot_location_environment_count["totalSouthEastJunctions"] += 1
+      if environment_key == "hasNorthWestJunction" and bot_location_environment_data[environment_key] == 1:
+        bot_location_environment_count["totalNorthWestJunctions"] += 1
+      if environment_key == "hasNorthEastJunction" and bot_location_environment_data[environment_key] == 1: 
+        bot_location_environment_count["totalNorthEastJunctions"] += 1
+      if environment_key == "hasNorthDeadendExit" and bot_location_environment_data[environment_key] == 1: 
+        bot_location_environment_count["totalNorthDeadendExits"] += 1
+      if environment_key == "hasWestDeadendExit" and bot_location_environment_data[environment_key] == 1: 
+        bot_location_environment_count["totalWestDeadendExits"] += 1
+      if environment_key == "hasSouthDeadendExit" and bot_location_environment_data[environment_key] == 1: 
+        bot_location_environment_count["totalSouthDeadendExits"] += 1
+      if environment_key == "hasEastDeadendExit" and bot_location_environment_data[environment_key] == 1: 
+        bot_location_environment_count["totalEastDeadendExits"] += 1
+  
+  return bot_location_environment_count
+
+open_cells_environment_lookup_table = get_cell_environment_data(ship)
+start_time = time.perf_counter()
+ship_environment_count = get_bot_location_environment_count(open_cells_environment_lookup_table, ship.open_cells)
+end_time = time.perf_counter()
+print(end_time - start_time)
+print(ship_environment_count)
+
+
+directions = [[(0, -1)], [(0, 1)], [(-1, 0)], [(1, 0)]]
 # directions = [
 #     [(0, -1)],
 #     [(0, 1)],
