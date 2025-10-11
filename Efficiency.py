@@ -12,19 +12,19 @@ def give_bot_map(ship: Ship, curr_bot_locations: list, target_cell: int) :
   bot_map[target_cell[0]][target_cell[1]] = "@"
   return bot_map
 
-# Using A_Star, we precompute the shortest distances of all the inital bot locations (open cells) to target cell. 
+# Using A_Star, we precompute the shortest distances of all the inital bot locations (open cells) to a target cell and store into lookup table for future use.
 def generate_sd_lookup_table(ship: Ship, target_cell: tuple):
   lookup_table = dict()
   for bot_location in ship.open_cells: 
     if bot_location == target_cell: 
       continue
     else:
-      curr_bot_instructions = construct_instruction_set(ship.map, bot_location, target_cell)
+      curr_bot_instructions = construct_instruction_set(ship.map, bot_location, target_cell, False)
       lookup_table[bot_location] = len(curr_bot_instructions)
   return lookup_table
 
-
-def generate_targetless_sd_lookup_table(ship: Ship):
+# This function generates pairwise manhattan distances between all combinations of open cells and stores them into a lookup table for future use. 
+def generate_pairwise_md_lookup_table(ship: Ship):
   lookup_table = dict()
   target_table = dict()
   for target_cell in ship.dead_ends:
@@ -54,7 +54,7 @@ def get_neighbor_bl_state(curr_bl_state, ship, directions, direction_index):
   return neighbor_bl_state
 
 
-def hill_climbing(ship: Ship, sdt_lookup_table: dict, dead_ends_indices: list, directions: list, target_cell: tuple) :
+def stochastic_hill_climbing(ship: Ship, sdt_lookup_table: dict, dead_ends_indices: list, directions: list, target_cell: tuple) :
   x = ship.open_cells
   direction_indices = list(range(len(directions)))
   instruction_list = []
@@ -83,6 +83,49 @@ def hill_climbing(ship: Ship, sdt_lookup_table: dict, dead_ends_indices: list, d
   return instruction_list, obj_function_results, baseline_moves, x 
 
 
+def get_directions_probabilities(directions_scores, temperature):
+  np.array(directions_scores)
+  shifted = (directions_scores - np.max(directions_scores)) / temperature
+  exp_scores = np.exp(shifted)
+  directions_probabilities = exp_scores / exp_scores.sum()
+  return directions_probabilities
+
+def probabilistic_hill_climbing(ship: Ship, sdt_lookup_table: dict, dead_ends_indices: list, directions_probabilities: list, target_cell: tuple) :
+  x = ship.open_cells
+  directions = [[(0, -1)], [(0, 1)], [(-1, 0)], [(1, 0)]]
+  instruction_list = []
+  obj_function_results = []
+  directions_used = [False] * len(directions)
+  old_probs = directions_probabilities
+  uniform = 1 / len(directions_probabilities)
+  alpha = 0.001
+
+  while not all(directions_used):
+    availiable_direction_indices = [index for index, used in enumerate(directions_used) if not used]
+    new_probs = (1 - alpha) * old_probs + alpha * uniform
+    old_probs = new_probs
+    new_probs = new_probs[availiable_direction_indices]
+    chosen_direction_index = random.choices(availiable_direction_indices, weights=new_probs, k=1)[0]
+    x_obj_result = sd_obj_function(sdt_lookup_table, x)
+    obj_function_results.append(x_obj_result)
+    directions_used[chosen_direction_index] = True
+    alpha = 1   
+    x_prime = get_neighbor_bl_state(x, ship, directions, chosen_direction_index)
+    x_prime_obj_result = sd_obj_function(sdt_lookup_table, x_prime)
+
+    if x_obj_result == 0:
+      break
+    if x_prime_obj_result < x_obj_result: 
+      directions_used = [False] * len(directions)
+      x = x_prime 
+      instruction_list.append(directions[chosen_direction_index])
+
+  complete_instructions, baseline_moves, baseline_bot_locations = baseline_with_a_twist(ship, dead_ends_indices, x, target_cell)
+  instruction_list = instruction_list + complete_instructions
+  x = baseline_bot_locations
+  return instruction_list, obj_function_results, baseline_moves, x 
+
+
 def get_dynamic_target_cell(ship: Ship, bot_locations: list, dead_ends_indices: list, target_cell: tuple):
   x_coords, y_coords = zip(*bot_locations)
 
@@ -98,7 +141,6 @@ def get_dynamic_target_cell(ship: Ship, bot_locations: list, dead_ends_indices: 
   
   return target_cell
   
-
 def baseline_with_a_twist(ship: Ship, dead_ends_indices: list, bot_locations: list, target_cell: tuple): 
   number_of_moves = 0
   complete_instructions = []
@@ -109,7 +151,7 @@ def baseline_with_a_twist(ship: Ship, dead_ends_indices: list, bot_locations: li
     start_cell = random.choice(bot_locations)
     if start_cell == dynamic_target_cell:
       continue
-    instruction_set = construct_instruction_set(ship.map, start_cell, dynamic_target_cell)
+    instruction_set = construct_instruction_set(ship.map, start_cell, dynamic_target_cell, False)
     bot_locations = ship.apply_instructions(bot_locations, instruction_set)
     number_of_moves += len(instruction_set)
     complete_instructions.append(instruction_set)
@@ -138,7 +180,7 @@ def find_child_coords(grid, parent_coords) -> list:
       child_coords.append((x, y))
   return child_coords 
 
-# Perform A* search given a starting coordinate and goal coordinate to find the shortest path.
+# Perform GBFS (Greedy Best First Search) search given a starting coordinate and goal coordinate to find the shortest distance to goal node.
 def gbfs(grid, S_coords, G_coords) :
   fringe = PriorityQueue()
   fringe.put((manhattan_distance(S_coords, G_coords), S_coords))
@@ -172,8 +214,11 @@ def find_shortest_path(prev, S_coords, G_coords):
   return shortest_path
 
 # Given a coordinates from start to end cell, construct its instruction set by taking differences in sequence of coordinates.
-def construct_instruction_set(grid, startCell, targetCell):
-  results = gbfs(grid, startCell, targetCell)
+def construct_instruction_set(grid, startCell, targetCell, is_a_star):
+  if is_a_star: 
+    results = gbfs(grid, startCell, targetCell)
+  else: 
+    results = a_star_search(grid, startCell, targetCell)
   shortest_path = find_shortest_path(results[2], startCell, targetCell)
 
   instruction_set = []
@@ -183,15 +228,28 @@ def construct_instruction_set(grid, startCell, targetCell):
     instruction_set.append((x_diff, y_diff))
   return instruction_set
 
+# Perform A* search given a starting coordinate and goal coordinate to find the shortest path.
+def a_star_search(grid, S_coords, G_coords) :
+  fringe = PriorityQueue()
+  fringe.put((manhattan_distance(S_coords, G_coords), S_coords))
+  prev = dict()
+  dist_from_S = dict()
+  dist_from_S[S_coords] = 0
 
+  while fringe.qsize() > 0:
+    priority, curr_coords = fringe.get()
+    curr_neighbor_coords = find_child_coords(grid, curr_coords)
+    if curr_coords == G_coords:
+      return "Success!", curr_coords, prev, dist_from_S
+    for neighbor_coords in curr_neighbor_coords:
+      cost_to_neighbor = dist_from_S[curr_coords] + 1
+      if neighbor_coords not in dist_from_S or dist_from_S[neighbor_coords] > cost_to_neighbor:
+        dist_from_S[neighbor_coords] = cost_to_neighbor
+        prev[neighbor_coords] = curr_coords
+        fringe.put((cost_to_neighbor + manhattan_distance(neighbor_coords, G_coords), neighbor_coords))
+  return "Fail!", dist_from_S
 
-
-# ------- REMOVE OR COMMENT, FOR TESTING PURPOSES -------
-#random.seed(25)
-ship = Ship(50)
-target_cell = random.choice(ship.dead_ends)
-
-def get_cell_environment_data(ship: Ship):
+def get_ship_environment_data(ship: Ship):
   open_cells_environment_lookup_table = dict()
   open_cell_environment_template = {
     "hasVerticalHallway": 1,
@@ -238,7 +296,7 @@ def get_cell_environment_data(ship: Ship):
   
   return open_cells_environment_lookup_table
 
-def get_bot_location_environment_count(cell_environment_data: dict, bot_locations: list):
+def get_ship_environment_count(cell_environment_data: dict, bot_locations: list):
   bot_location_environment_count = {
     "totalVerticalHallways": 0,
     "totalHorizontalHallways" : 0,
@@ -277,15 +335,59 @@ def get_bot_location_environment_count(cell_environment_data: dict, bot_location
   
   return bot_location_environment_count
 
-open_cells_environment_lookup_table = get_cell_environment_data(ship)
-start_time = time.perf_counter()
-ship_environment_count = get_bot_location_environment_count(open_cells_environment_lookup_table, ship.open_cells)
-end_time = time.perf_counter()
-print(end_time - start_time)
-print(ship_environment_count)
+def get_directions_scores(ship_environment_count): 
+  directions_scores = list()
+  for i in range(len(directions)):
+    score = 0
+    if directions[i] == [(0, -1)]:
+      score += ship_environment_count["totalVerticalHallways"] + ship_environment_count["totalNorthWestJunctions"] + ship_environment_count["totalNorthEastJunctions"] + ship_environment_count["totalNorthDeadendExits"]
+    elif directions[i] == [(0, 1)]:
+      score += ship_environment_count["totalVerticalHallways"] + ship_environment_count["totalSouthWestJunctions"] + ship_environment_count["totalSouthEastJunctions"] + ship_environment_count["totalSouthDeadendExits"]
+    elif directions[i] == [(-1, 0)]:
+      score += ship_environment_count["totalHorizontalHallways"] + ship_environment_count["totalNorthWestJunctions"] + ship_environment_count["totalSouthWestJunctions"] + ship_environment_count["totalWestDeadendExits"]
+    elif directions[i] == [(1, 0)]:
+      score += ship_environment_count["totalHorizontalHallways"] + ship_environment_count["totalNorthEastJunctions"] + ship_environment_count["totalSouthEastJunctions"] + ship_environment_count["totalEastDeadendExits"]
+    directions_scores.append(score)
 
+  return directions_scores
 
-directions = [[(0, -1)], [(0, 1)], [(-1, 0)], [(1, 0)]]
+# def get_directions_probabilities(directions_scores):
+#   sorted_scores = sorted(directions_scores)
+#   directions_probabilities = list()
+#   directions_ranks = list()
+#   rank_weights = list()
+#   rank_sum_weights = 0
+  
+#   for dirrection_score in directions_scores:
+#     rank = 1
+#     for sorted_index in range(len(sorted_scores)):
+#       if dirrection_score == sorted_scores[sorted_index]:
+#         directions_ranks.append(rank)
+#         rank -= 1
+#         break
+#       rank += 1
+
+#   rank_count = [0] * (max(directions_ranks) + 1)
+#   for rank in directions_ranks:
+#     rank_count[rank] += 1
+
+#   for direction_rank in directions_ranks:
+#     rank_weight = direction_rank / rank_count[direction_rank]
+#     rank_weights.append(rank_weight)
+#     rank_sum_weights += rank_weight
+  
+#   for rank_weight in rank_weights:
+#     directions_probabilities.append(rank_weight / rank_sum_weights)
+  
+#   return directions_probabilities
+
+# ------- REMOVE OR COMMENT, FOR TESTING PURPOSES -------
+#random.seed(25)
+ship = Ship(50)
+target_cell = random.choice(ship.dead_ends)
+
+directions = [[(0, -1)], [(0, 1)], [(-1, 0)], [(1, 0)]] #up, down, left, right
+
 # directions = [
 #     [(0, -1)],
 #     [(0, 1)],
@@ -308,21 +410,41 @@ directions = [[(0, -1)], [(0, 1)], [(-1, 0)], [(1, 0)]]
 #     [(1, 0), (1, 0)]]
 
 
-# sdt_lookup_table = generate_sd_lookup_table(ship, target_cell)
-# dead_ends_indices = ship.dead_ends_indices.copy()
-# print("------ Computed lookup table and made a copy of dead end indices -------")
+sdt_lookup_table = generate_sd_lookup_table(ship, target_cell)
+dead_ends_indices = ship.dead_ends_indices.copy()
+open_cells_environment_lookup_table = get_ship_environment_data(ship)
+ship_environment_count = get_ship_environment_count(open_cells_environment_lookup_table, ship.open_cells)
+directions_scores = get_directions_scores(ship_environment_count)
+directions_probabilities = get_directions_probabilities(directions_scores, 1)
+print("------ Computed lookup tables and preliminary data -------")
 
-# start_time_one = time.perf_counter()
-# instruction_list_one, obj_function_results_one, baseline_moves, x_one = hill_climbing(ship, sdt_lookup_table, dead_ends_indices, directions, target_cell)
-# end_time_one = time.perf_counter()
+print(directions_probabilities)
 
-# print(f"Instruction set length: {len([direction for sequence in instruction_list_one for direction in sequence])}")
-# print(f"Target Cell: {target_cell}")
-# print(f"Baseline Moves: {baseline_moves}")
-# print(f"Last 25 Object Function Results: {obj_function_results_one[-25:]}")
-# print(f"Total # of initial potential bots: {len(ship.open_cells)}")
-# print(f"Total # of remaining potential bots: {len(x_one)}")
-# if len(x_one) == 1: 
-#   print(f"Final bot location: {x_one}")
-# print(f"Total time (sec) computation time: {end_time_one - start_time_one}")
+start_time_one = time.perf_counter()
+instruction_list_one, obj_function_results_one, baseline_moves_one, x_one = stochastic_hill_climbing(ship, sdt_lookup_table, dead_ends_indices, directions, target_cell)
+end_time_one = time.perf_counter()
+
+start_time_two = time.perf_counter()
+instruction_list_two, obj_function_results_two, baseline_moves_two, x_two = probabilistic_hill_climbing(ship, sdt_lookup_table, dead_ends_indices, directions_probabilities, target_cell)
+end_time_two = time.perf_counter()
+
+print(f"Instruction set length: {len([direction for sequence in instruction_list_one for direction in sequence])}")
+print(f"Target Cell: {target_cell}")
+print(f"Baseline Moves: {baseline_moves_one}")
+print(f"Last 25 Object Function Results: {obj_function_results_one}")
+print(f"Total # of initial potential bots: {len(ship.open_cells)}")
+print(f"Total # of remaining potential bots: {len(x_one)}")
+if len(x_one) == 1: 
+  print(f"Final bot location: {x_one}")
+print(f"Total time (sec) computation time: {end_time_one - start_time_one}")
+print("-------------------------------------------------------")
+print(f"Instruction set length: {len([direction for sequence in instruction_list_two for direction in sequence])}")
+print(f"Target Cell: {target_cell}")
+print(f"Baseline Moves: {baseline_moves_two}")
+print(f"Last 25 Object Function Results: {obj_function_results_two}")
+print(f"Total # of initial potential bots: {len(ship.open_cells)}")
+print(f"Total # of remaining potential bots: {len(x_two)}")
+if len(x_two) == 1: 
+  print(f"Final bot location: {x_two}")
+print(f"Total time (sec) computation time: {end_time_two - start_time_two}")
 # -------------------------------------------------------
