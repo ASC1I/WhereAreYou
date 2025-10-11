@@ -1,13 +1,13 @@
 from Ship import Ship
 from Baseline import baseline_strategy
-from Efficiency import hill_climbing, generate_sd_lookup_table, generate_targetless_sd_lookup_table
+from Efficiency import stochastic_hill_climbing_gbfs, get_shortest_distance_lookup_table
 import random
 import numpy as np
 import time 
 
-if __name__ == "__main__":
-    
-    directions = [
+ALPHA = 0.01
+BETA = 0.1
+DIRECTIONS = [
     [(0, -1)],
     [(0, 1)],
     [(-1, 0)],
@@ -28,41 +28,34 @@ if __name__ == "__main__":
     [(1, 0), (-1, 0)],
     [(1, 0), (1, 0)]]
 
-    # directions = [[(0, -1)], [(0, 1)], [(-1, 0)], [(1, 0)]]
+if __name__ == "__main__":
 
-    efficiency_computation_times = []
-    efficiency_computation_times_two = []
-    baseline_computation_times = []
-    for i in range(0, 5):
-        ship = Ship(100)
-        target_cell = random.choice(ship.dead_ends)
-        init_bot_locations = ship.open_cells
+    start_time = time.perf_counter()
+    ship = Ship(100)
+    end_time = time.perf_counter()
+    target_cell = random.choice(ship.dead_ends)
+    init_bot_locations = ship.open_cells
 
-        print(target_cell)
-        print(ship.map)
+    print(f"{ship.size}x{ship.size} Ship has been generated! generation time: {end_time - start_time}")
 
-        sdt_lookup_table = generate_sd_lookup_table(ship, target_cell)
-        dead_ends_indices = ship.dead_ends_indices.copy()
+    start_time = time.perf_counter()
+    sdt_lookup_table = get_shortest_distance_lookup_table(ship, target_cell)
+    end_time = time.perf_counter()
 
-        print("computed tables")
-        
-        start_time_eff = time.perf_counter()
-        efficency_solution, obj_function_results, baseline_moves, x = hill_climbing(ship, sdt_lookup_table, dead_ends_indices, directions, target_cell)
-        end_time_eff = time.perf_counter()
-        efficiency_computation_times.append(end_time_eff - start_time_eff)
+    print(f"Shortest distance to {target_cell} lookup table has been generated! Generation time: {end_time - start_time}")
+
+    start_time = time.perf_counter()
+    efficency_solution, obj_function_results, b = stochastic_hill_climbing_gbfs(ship, sdt_lookup_table, target_cell, DIRECTIONS, ALPHA, BETA)
+    end_time = time.perf_counter()
+
+    print(f"Efficiency computation time: {end_time - start_time}")
+
+    start_time = time.perf_counter()
+    baseline_solution, baseline_moves_two, baseline_locations = baseline_strategy(ship, init_bot_locations, target_cell)
+    end_time = time.perf_counter()
+
+    print(f"Baseline computation time: {end_time - start_time}")
 
 
-        start_time_base = time.perf_counter()
-        baseline_solution, baseline_moves_two, baseline_locations = baseline_strategy(ship, init_bot_locations, target_cell)
-        end_time_base = time.perf_counter()
-        baseline_computation_times.append(end_time_base - start_time_base)
-        print(f"Iteration {i} Finished")
-
-    print(efficiency_computation_times)
-    print(f"Mean efficiency computation time: {sum(efficiency_computation_times) / len(efficiency_computation_times)}")
-
-    print(baseline_computation_times)
-    print(baseline_moves_two)
-    print(f"Mean baseline computation time: {sum(baseline_computation_times) / len(baseline_computation_times)}")
 
 
