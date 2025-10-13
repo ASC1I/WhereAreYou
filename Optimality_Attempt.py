@@ -2,7 +2,7 @@ import queue
 import random
 from treelib import Tree
 from Ship import Ship
-import Astar
+from Reusables import construct_instruction_set
 
 class Data:
     def __init__(self, locations, instructions):
@@ -14,7 +14,7 @@ def generate_lookup_table(ship:Ship, target_cell:tuple) -> dict:
     for location in ship.open_cells:
         if location == target_cell:
             continue
-        lookup_table[location] = Astar.construct_instruction_set(ship.map, location, target_cell)
+        lookup_table[location] = construct_instruction_set(ship.map, location, target_cell, "astar")
     return lookup_table
 
 

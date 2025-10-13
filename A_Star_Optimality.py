@@ -2,9 +2,9 @@ from queue import PriorityQueue
 import random
 from treelib import Tree, Node
 from Ship import Ship
-import Astar
+from Reusables import construct_instruction_set
 import numpy as np
-
+import time
 
 counter = 0
 def increment_counter():
@@ -23,7 +23,7 @@ def generate_lookup_table(ship: Ship, target_cell: tuple) -> dict:
         if location == target_cell:
             lookup_table[location] = []
             continue
-        instruction = Astar.construct_instruction_set(ship.map, location, target_cell)
+        instruction = construct_instruction_set(ship.map, location, target_cell, 'astar')
         lookup_table[location] = instruction
     return lookup_table
 
@@ -34,7 +34,7 @@ def generate_distance_table(ship: Ship) -> dict:
             if location1 == location2:
                 distance_table[(location1, location2)] = 0
                 continue
-            instruction = Astar.construct_instruction_set(ship.map, location1, location2)
+            instruction = construct_instruction_set(ship.map, location1, location2, "astar")
             distance_table[(location1, location2)] = len(instruction)
     return distance_table
 
@@ -77,7 +77,7 @@ def a_star_optimality(ship: Ship, tree: Tree) -> int:
         identifier=counter,
         data=Data(ship.open_cells, None)
     )
-    cost = 0 + len(lookup_table[find_farthest_cell(lookup_table, ship.open_cells)])
+    cost = 0 + 1.5 * len(lookup_table[find_farthest_cell(lookup_table, ship.open_cells)])
     fringe.put((cost, root))
     increment_counter()
 
@@ -96,80 +96,26 @@ def a_star_optimality(ship: Ship, tree: Tree) -> int:
             if farthest_cell == target_cell:
                 print("Solution found!")
                 return child.identifier
-            cost = depth + 1 + len(lookup_table[farthest_cell])
+            cost = depth + 1 + 1.5 * len(lookup_table[farthest_cell])
             # print(f"cost: {cost}")
             fringe.put((cost, child))
 
 def choose_target_cell2(ship: Ship, locations: list, lookup: dict[tuple, int]) -> tuple:
+    x_coords, y_coords = zip(*locations)
+    x_min, x_max = min(x_coords), max(x_coords)
+    y_min, y_max = min(y_coords), max(y_coords)
     candidates = ship.open_cells
     min_sum = sum(lookup.values())
     target_cell = None
     for cand in candidates:
         curr_sum = 0
         for location in locations:
-            curr_sum += lookup[(cand, location)]
+            if x_min <= location[0] <= x_max and y_min <= location[1] <= y_max:
+                curr_sum += lookup[(cand, location)]
         if curr_sum < min_sum:
             min_sum = curr_sum
             target_cell = cand
     return target_cell
-
-
-# THIS CODE TO FIND THE GEOMETRIC MEDIAN WAS COPIED
-def choose_target_cell(ship: Ship, locations: list) -> tuple:
-    # Candidates to choose from: prefer any open cell
-    candidates = ship.open_cells
-
-    # Convert locations to float points for Weiszfeld
-    points = [(float(r), float(c)) for (r, c) in locations]
-
-    # Initial guess: weighted centroid (here equal weights)
-    x = sum(p[0] for p in points) / len(points)
-    y = sum(p[1] for p in points) / len(points)
-
-    eps = 1e-6
-    max_iter = 1000
-    for _ in range(max_iter):
-        num_x = 0.0
-        num_y = 0.0
-        denom = 0.0
-        coincident = False
-        for px, py in points:
-            dx = x - px
-            dy = y - py
-            dist = (dx * dx + dy * dy) ** 0.5
-            if dist < 1e-12:
-                # x is essentially at a data point -> that point is the median
-                coincident = True
-                x, y = px, py
-                break
-            w = 1.0 / dist
-            num_x += px * w
-            num_y += py * w
-            denom += w
-
-        if coincident:
-            break
-
-        new_x = num_x / denom
-        new_y = num_y / denom
-        move = ((new_x - x) ** 2 + (new_y - y) ** 2) ** 0.5
-        x, y = new_x, new_y
-        if move < eps:
-            break
-
-    # Map continuous median (x,y) to the nearest discrete candidate (Euclidean)
-    best = None
-    best_dist = float('inf')
-    for cand in candidates:
-        dx = x - cand[0]
-        dy = y - cand[1]
-        d = (dx * dx + dy * dy) ** 0.5
-        if d < best_dist:
-            best_dist = d
-            best = cand
-
-    return best
-
 
 def find_farthest_cell_2(distance_table: dict, locations: list, target_cell: tuple) -> tuple:
     farthest_cell = None
@@ -185,7 +131,7 @@ def find_farthest_cell_2(distance_table: dict, locations: list, target_cell: tup
 
 def a_star_optimality_2(ship: Ship, tree: Tree) -> int:
     distance_table = generate_distance_table(ship)
-    target_cell = choose_target_cell2(ship, ship.open_cells, distance_table)
+    target_cell = choose_target_cell2(ship, ship.open_cells,distance_table)
     # print(f"Chosen target cell: {target_cell}")
     fringe = PriorityQueue()  # tuple[depth(TreeNode) + find_farthest_cell(TreeNode.data.locations), TreeNode]
 
@@ -194,7 +140,7 @@ def a_star_optimality_2(ship: Ship, tree: Tree) -> int:
         data=Data(ship.open_cells, None, target_cell)
     )
     farthest_cell = find_farthest_cell_2(distance_table, ship.open_cells, target_cell)
-    cost = 0 + distance_table[(farthest_cell, target_cell)]
+    cost = 0 + 2 * distance_table[(farthest_cell, target_cell)]
     fringe.put((cost, root))
     increment_counter()
 
@@ -206,7 +152,7 @@ def a_star_optimality_2(ship: Ship, tree: Tree) -> int:
             print(f"Chosen target cell: {target_cell}")
             firstInteration = False
         else:
-            target_cell = choose_target_cell2(ship, curr_node.data.locations, distance_table)
+            target_cell = choose_target_cell2(ship, curr_node.data.locations,distance_table)
             curr_node.data.target_cell = target_cell
         # print(f"id: {curr_node.identifier}")
         # print(f"priority: {priority}")
@@ -221,7 +167,7 @@ def a_star_optimality_2(ship: Ship, tree: Tree) -> int:
             if farthest_cell == target_cell:
                 print("Solution found!")
                 return child.identifier
-            cost = depth + 1 + distance_table[(farthest_cell, target_cell)]
+            cost = depth + 1 + 2 * distance_table[(farthest_cell, target_cell)]
             # print(f"cost: {cost}")
             fringe.put((cost, child))
 
@@ -254,32 +200,41 @@ def display_steps(ship: Ship, solution: list, targets: list) -> None:
             print(f"Target cell: {targets.pop(0)}")
         print(display)
 
-random.seed(12)
-if __name__ == "__main__":
-    ship = Ship(6)
-    print("Ship map:")
-    print(ship.map)
-    tree = Tree()
-    target_id = a_star_optimality_2(ship, tree)
-    target_node = tree.get_node(target_id)
+def retrieve_solution(target_node):
+    targets = []
+    instr = []
     if target_node is None:
         print(f"Node {target_id} not found in tree")
     else:
-        instrs = []
+        instr = []
         targets = []
         cur = target_node
         while cur is not None and cur.identifier != tree.root:
             if getattr(cur, 'data', None) is not None and cur.data.direction is not None:
-                instrs.append(cur.data.direction)
+                instr.append(cur.data.direction)
             if getattr(cur, 'data', None) is not None and cur.data.target_cell is not None:
                 targets.append(cur.data.target_cell)
             cur = tree.parent(cur.identifier)
 
-        instrs = instrs[::-1]
+        instr = instr[::-1]
         targets.append(tree.get_node(0).data.target_cell)  # Append the final target cell
         targets = targets[::-1]
         print(f"Target cells along the path: {targets}")
-        print(f"Instructions to reach node {target_id}: {instrs}")
-        print(f"Number of total moves: {len(instrs)}")
-    # tree.show()
-    display_steps(ship, instrs, targets)
+        print(f"Instructions to reach node {target_id}: {instr}")
+        print(f"Number of total moves: {len(instr)}")
+    return instr, targets
+
+random.seed(12)
+if __name__ == "__main__":
+    ship = Ship(7)
+    print("Ship map:")
+    print(ship.map)
+    tree = Tree()
+
+    start_time = time.perf_counter()
+    target_id = a_star_optimality_2(ship, tree)
+    end_time = time.perf_counter()
+
+    instr, targets = retrieve_solution(tree.get_node(target_id))
+    print(f"Time: {end_time - start_time}")
+    display_steps(ship, instr, targets)
