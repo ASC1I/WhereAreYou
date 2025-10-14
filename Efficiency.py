@@ -4,9 +4,9 @@ import math
 from Reusables import construct_instruction_set
 
 # Using A_Star, we precompute the shortest distances of all the inital bot locations (open cells) to a target cell and store into lookup table for future use.
-def get_shortest_distance_lookup_table(ship: Ship, target_cell: tuple):
+def get_shortest_distance_lookup_table(ship: Ship, bot_locations: list, target_cell: tuple):
   lookup_table = dict()
-  for bot_location in ship.open_cells: 
+  for bot_location in bot_locations: 
     if bot_location == target_cell: 
       continue
     else:
@@ -30,8 +30,8 @@ def get_neighbor_state(curr_bl_state, ship, directions, direction_index):
   return neighbor_bl_state
 
 # The heart of the efficiency solution. Stochastic Hill Climbing + GBFS. Hill Climbing lightens the workload for GBFS by converging as many bots as possible initially.
-def stochastic_hill_climbing_gbfs(ship: Ship, sdt_lookup_table: dict, target_cell: tuple, directions: list, alpha: int, beta: int) :
-  b = ship.open_cells
+def stochastic_hill_climbing_gbfs(ship: Ship, bot_locations: list, sdt_lookup_table: dict, target_cell: tuple, directions: list, alpha: int, beta: int) :
+  b = bot_locations
   direction_indices = list(range(len(directions)))
   instruction_list = []
   obj_function_results = []
@@ -57,16 +57,25 @@ def stochastic_hill_climbing_gbfs(ship: Ship, sdt_lookup_table: dict, target_cel
       break
   
   # Perform the GBFS strategy after hill climbing algorithm. This strategy is similar to Baseline strategy but with dynamic target cells and GBFS algorithm itself. 
+  prior_b = []
+  count = 0
   while len(b) > 1:
     rand_bot_location = random.choice(b)
-    if rand_bot_location == target_cell:
-      continue
-    # Just like alpha parameter, beta parameter (0 - 1) tells us that if there is more remaining bots than our threshold, obtain a new target cell.
-    if len(b) > math.floor(len(ship.open_cells) * beta): # 
-      target_cell = get_dynamic_target_cell(ship, b, target_cell)
-    curr_instruction_list = construct_instruction_set(ship.map, rand_bot_location, target_cell, "gbfs") # False parameter to choose GBFS instead of A*
-    instruction_list.append(curr_instruction_list)
-    b = ship.apply_instructions(b, curr_instruction_list)
+    if prior_b != b:
+            # Just like alpha parameter, beta parameter (0 - 1) tells us that if there is more remaining bots than our threshold, obtain a new target cell.
+      if len(b) > math.floor(len(bot_locations) * beta): # 
+          target_cell = get_dynamic_target_cell(ship, b, target_cell)
+      if count % 2 == 0: 
+          prior_b = b.copy()
+      if rand_bot_location == target_cell:
+        continue
+      curr_instruction_list = construct_instruction_set(ship.map, rand_bot_location, target_cell, "gbfs") # False parameter to choose GBFS instead of A*
+      instruction_list.append(curr_instruction_list)
+      b = ship.apply_instructions(b, curr_instruction_list)
+      count += 1
+    else: 
+      b = ship.apply_instructions(b, random.choice(directions))
+
 
   return instruction_list, obj_function_results, b 
   
@@ -87,44 +96,45 @@ def get_dynamic_target_cell(ship: Ship, bot_locations: list, target_cell: tuple)
   return target_cell
 
 # ------- REMOVE OR COMMENT, FOR TESTING PURPOSES -------
-random.seed(50)
-ship = Ship(40)
-target_cell = random.choice(ship.dead_ends)
+# random.seed(50)
+# ship = Ship(40)
+# target_cell = random.choice(ship.dead_ends)
 
-# DIRECTIONS = [[(0, -1)], [(0, 1)], [(-1, 0)], [(1, 0)]] #up, down, left, right
-DIRECTIONS = [
-    [(0, -1)],
-    [(0, 1)],
-    [(-1, 0)],
-    [(1, 0)],
-    [(0, 1), (0, -1)],
-    [(0, 1), (-1, 0)],
-    [(0, 1), (1, 0)],
-    [(0, -1), (0, 1)],
-    [(0, -1), (0, -1)],
-    [(0, -1), (-1, 0)],
-    [(0, -1), (1, 0)],
-    [(-1, 0), (0, 1)],
-    [(-1, 0), (0, -1)],
-    [(-1, 0), (-1, 0)],
-    [(-1, 0), (1, 0)],
-    [(1, 0), (0, 1)],
-    [(1, 0), (0, -1)],
-    [(1, 0), (-1, 0)],
-    [(1, 0), (1, 0)]]
+# # DIRECTIONS = [[(0, -1)], [(0, 1)], [(-1, 0)], [(1, 0)]] #up, down, left, right
+# DIRECTIONS = [
+#     [(0, -1)],
+#     [(0, 1)],
+#     [(-1, 0)],
+#     [(1, 0)],
+#     [(0, 1), (0, -1)],
+#     [(0, 1), (-1, 0)],
+#     [(0, 1), (1, 0)],
+#     [(0, -1), (0, 1)],
+#     [(0, -1), (0, -1)],
+#     [(0, -1), (-1, 0)],
+#     [(0, -1), (1, 0)],
+#     [(-1, 0), (0, 1)],
+#     [(-1, 0), (0, -1)],
+#     [(-1, 0), (-1, 0)],
+#     [(-1, 0), (1, 0)],
+#     [(1, 0), (0, 1)],
+#     [(1, 0), (0, -1)],
+#     [(1, 0), (-1, 0)],
+#     [(1, 0), (1, 0)]]
 
-ALPHA = 0.01
-BETA = 0.1
+# ALPHA = 0.01
+# BETA = 0.1
 
-sd_lookup_table = get_shortest_distance_lookup_table(ship, target_cell)
+# init_bot_locations = ship.open_cells
+# sd_lookup_table = get_shortest_distance_lookup_table(ship, init_bot_locations, target_cell)
 
-instruction_list, obj_function_results, b = stochastic_hill_climbing_gbfs(ship, sd_lookup_table, target_cell, DIRECTIONS, ALPHA, BETA)
+# instruction_list, obj_function_results, b = stochastic_hill_climbing_gbfs(ship, init_bot_locations, sd_lookup_table, target_cell, DIRECTIONS, ALPHA, BETA)
 
-print(f"Instruction set length: {len([direction for sequence in instruction_list for direction in sequence])}")
-print(f"Target Cell: {target_cell}")
-print(f"Last 25 Object Function Results: {obj_function_results}")
-print(f"Total # of initial potential bots: {len(ship.open_cells)}")
-print(f"Total # of remaining potential bots: {len(b)}")
-if len(b) == 1: 
-  print(f"Final bot location: {b}")
+# print(f"Instruction set length: {len([direction for sequence in instruction_list for direction in sequence])}")
+# print(f"Target Cell: {target_cell}")
+# print(f"Last 25 Object Function Results: {obj_function_results}")
+# print(f"Total # of initial potential bots: {len(ship.open_cells)}")
+# print(f"Total # of remaining potential bots: {len(b)}")
+# if len(b) == 1: 
+#   print(f"Final bot location: {b}")
 # -------------------------------------------------------
