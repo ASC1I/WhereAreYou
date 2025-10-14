@@ -224,17 +224,17 @@ def retrieve_solution(target_node):
         print(f"Number of total moves: {len(instr)}")
     return instr, targets
 
-random.seed(12)
+#random.seed(11)
 if __name__ == "__main__":
-    ship = Ship(7)
+    ship = Ship(2)
     print("Ship map:")
     print(ship.map)
     tree = Tree()
 
     start_time = time.perf_counter()
-    target_id = a_star_optimality_2(ship, tree)
+    target_id = a_star_optimality(ship, tree)
     end_time = time.perf_counter()
 
     instr, targets = retrieve_solution(tree.get_node(target_id))
     print(f"Time: {end_time - start_time}")
-    display_steps(ship, instr, targets)
+    #display_steps(ship, instr, targets)
