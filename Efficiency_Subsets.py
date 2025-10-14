@@ -53,43 +53,43 @@ def get_smallest_bot_subset_using_SHCGBFS(ship: Ship, starting_bot_locations: li
 
     return sl_init, sl_init_obj_result, sl, sl_obj_result
 
+# ------- REMOVE OR COMMENT, FOR TESTING PURPOSES -------
+# DIRECTIONS = [
+#     [(0, -1)],
+#     [(0, 1)],
+#     [(-1, 0)],
+#     [(1, 0)],
+#     [(0, 1), (0, -1)],
+#     [(0, 1), (-1, 0)],
+#     [(0, 1), (1, 0)],
+#     [(0, -1), (0, 1)],
+#     [(0, -1), (0, -1)],
+#     [(0, -1), (-1, 0)],
+#     [(0, -1), (1, 0)],
+#     [(-1, 0), (0, 1)],
+#     [(-1, 0), (0, -1)],
+#     [(-1, 0), (-1, 0)],
+#     [(-1, 0), (1, 0)],
+#     [(1, 0), (0, 1)],
+#     [(1, 0), (0, -1)],
+#     [(1, 0), (-1, 0)],
+#     [(1, 0), (1, 0)]]
 
-DIRECTIONS = [
-    [(0, -1)],
-    [(0, 1)],
-    [(-1, 0)],
-    [(1, 0)],
-    [(0, 1), (0, -1)],
-    [(0, 1), (-1, 0)],
-    [(0, 1), (1, 0)],
-    [(0, -1), (0, 1)],
-    [(0, -1), (0, -1)],
-    [(0, -1), (-1, 0)],
-    [(0, -1), (1, 0)],
-    [(-1, 0), (0, 1)],
-    [(-1, 0), (0, -1)],
-    [(-1, 0), (-1, 0)],
-    [(-1, 0), (1, 0)],
-    [(1, 0), (0, 1)],
-    [(1, 0), (0, -1)],
-    [(1, 0), (-1, 0)],
-    [(1, 0), (1, 0)]]
+# ALPHA = 0.01
+# BETA = 0.1
 
-ALPHA = 0.01
-BETA = 0.1
-
-ship = Ship(20)
-starting_bot_locations = ship.open_cells
-target_cell = random.choice(ship.open_cells)
-print(ship.map)
-print(target_cell)
-sdt_lookup_table = get_shortest_distance_lookup_table(ship, starting_bot_locations, target_cell)
+# ship = Ship(20)
+# starting_bot_locations = ship.open_cells
+# target_cell = random.choice(ship.open_cells)
+# print(ship.map)
+# print(target_cell)
+# sdt_lookup_table = get_shortest_distance_lookup_table(ship, starting_bot_locations, target_cell)
 
 
-sl_init, sl_init_obj_result, sl_final, sl_final_obj_result = get_smallest_bot_subset_using_SHCGBFS(ship, starting_bot_locations, sdt_lookup_table, target_cell, DIRECTIONS, ALPHA, BETA)
+# sl_init, sl_init_obj_result, sl_final, sl_final_obj_result = get_smallest_bot_subset_using_SHCGBFS(ship, starting_bot_locations, sdt_lookup_table, target_cell, DIRECTIONS, ALPHA, BETA)
 
-print(f"Initial # of Starting Locations: {len(sl_init)}")
-print(f"Initial Computing Time: {sl_init_obj_result}")
-print(f"Initial # of Starting Locations: {len(sl_final)}")
-print(f"Initial Computing Time: {sl_final_obj_result}")
-
+# print(f"Initial # of Starting Locations: {len(sl_init)}")
+# print(f"Initial Computing Time: {sl_init_obj_result}")
+# print(f"Final # of Starting Locations: {len(sl_final)}")
+# print(f"Final Computing Time: {sl_final_obj_result}")
+# -------------------------------------------------------

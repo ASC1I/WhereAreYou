@@ -1,3 +1,29 @@
+# Group Member Contributions
+
+Michael Lee: 
+
+- Ship Generation
+- Wiring Ship with Baseline Strategy
+- Optimality Strategy and Solution
+- Data Collection for Optimality
+- Graphing in R
+- Minimum Starting Set of Bot Locations for Optimality
+- Optimality Write Up
+
+Arthur Levitsky:
+
+- A* with Manhattan distance used for Baseline Strategy
+- Efficiency Strategy and Solution
+- Minimum Starting Set of Bot Locations for Efficiency
+- Efficiency Write Up
+- Data Collection for Efficiency
+
+Joint:
+
+- Weekly meetings virtually and in-person discussing, understanding, and planning strategies.
+- Brainstormed methods together to solve for optimality and efficiency.
+- Provided assistance to each other when difficulties in ideas and concepts arose. 
+
 # For Dr. Cowan, TAs, GAs
 
 There are a lot of files in here. For observing the functionality of the baseline, optimality, and efficiency strategies, please use and execute Main.py. The rest of this document below contains the Project 1 guideline provided by Dr. Cowan.
