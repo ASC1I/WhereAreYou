@@ -12,6 +12,10 @@ def increment_counter():
     global counter
     counter += 1
 
+def reset_counter():
+    global counter
+    counter = 0
+
 class Data:
     def __init__(self, locations: list, direction: tuple, target_cell: tuple | None = None):
         self.locations = locations
@@ -75,18 +79,19 @@ def choose_target_cell(ship: Ship, locations: list, lookup: dict[tuple, int]) ->
             target_cell = cand
     return target_cell
 
-def a_star_dynamic_target(ship: Ship, tree: Tree, multiplier: float) -> int:
+def a_star_dynamic_target(ship: Ship, tree: Tree, start_bot_loc: list, multiplier: float) -> int:
+    reset_counter()
     distance_table = generate_distance_table(ship)
-    target_cell = choose_target_cell(ship, ship.open_cells, distance_table)
+    target_cell = choose_target_cell(ship, start_bot_loc, distance_table)
     # print(f"Chosen target cell: {target_cell}")
     fringe = PriorityQueue()  # tuple[depth(TreeNode) + find_farthest_cell(TreeNode.data.locations), TreeNode]
 
     root = tree.create_node(
         identifier=counter,
-        data=Data(ship.open_cells, None, target_cell)
+        data=Data(start_bot_loc, None, target_cell)
     )
 
-    farthest_cell = find_farthest_cell(distance_table, ship.open_cells, target_cell)
+    farthest_cell = find_farthest_cell(distance_table, start_bot_loc, target_cell)
     cost = multiplier * distance_table[(farthest_cell, target_cell)]
     fringe.put((cost, root))
     increment_counter()
@@ -96,7 +101,6 @@ def a_star_dynamic_target(ship: Ship, tree: Tree, multiplier: float) -> int:
     while fringe.qsize() > 0:
         priority, curr_node = fringe.get()
         if firstIteration:
-            print(f"Chosen target cell: {target_cell}")
             firstIteration = False
         else:
             target_cell = choose_target_cell(ship, curr_node.data.locations, distance_table)
@@ -104,7 +108,6 @@ def a_star_dynamic_target(ship: Ship, tree: Tree, multiplier: float) -> int:
         # print(f"id: {curr_node.identifier}")
         # print(f"priority: {priority}")
         if len(curr_node.data.locations) == 1:
-            print("Solution found!")
             return curr_node.identifier
         depth = tree.level(curr_node.identifier)
         children = gen_children(tree, curr_node, ship, curr_node.data.locations)
@@ -112,13 +115,12 @@ def a_star_dynamic_target(ship: Ship, tree: Tree, multiplier: float) -> int:
             # print(child.identifier, child.data.locations)
             farthest_cell = find_farthest_cell(distance_table, child.data.locations, target_cell)
             if farthest_cell == target_cell:
-                print("Solution found!")
                 return child.identifier
             cost = depth + 1 + multiplier * distance_table[(farthest_cell, target_cell)]
             # print(f"cost: {cost}")
             fringe.put((cost, child))
 
-def retrieve_solution(target_node, tree: Tree):
+def retrieve_solution(target_node, target_id, tree: Tree):
     targets = []
     instr = []
     if target_node is None:
@@ -137,22 +139,21 @@ def retrieve_solution(target_node, tree: Tree):
         instr = instr[::-1]
         targets.append(tree.get_node(0).data.target_cell)  # Append the final target cell
         targets = targets[::-1]
-        print(f"Target cells along the path: {targets}")
-        print(f"Instructions to reach node {target_id}: {instr}")
-        print(f"Number of total moves: {len(instr)}")
     return instr, targets
 
-def display_steps(ship: Ship, solution: list, targets: list) -> None:
+def display_steps(ship: Ship, start_bot_loc: list, solution: list, targets: list) -> None:
     display = np.full((ship.size, ship.size), " ")
     for i in range(ship.size):
         for j in range(ship.size):
             if ship.map[i, j] == 1:
-                display[i, j] = "0"
+                display[i, j] = " "
             else:
                 display[i, j] = "#"
     print(f"Target cell: {targets.pop(0)}")
+    curr_bot_location = start_bot_loc
+    for bot in curr_bot_location:
+        display[bot[0], bot[1]] = "0"
     print(display)
-    curr_bot_location = ship.open_cells
     for dir in solution:
         if dir == (0, -1):
             print("move LEFT")
@@ -171,24 +172,29 @@ def display_steps(ship: Ship, solution: list, targets: list) -> None:
             print(f"Target cell: {targets.pop(0)}")
         print(display)
 
+#set counter to 0 beforehand
 def discover_min_bots(ship: Ship) -> list:
-    current_bot_locations = ship.open_cells
+    current_bot_locations = ship.open_cells.copy()
     iterations = 1000
+    reset_counter()
+    tree = Tree()
+    target_id = a_star_dynamic_target(ship, tree, current_bot_locations, 2)
+    instr, targets = retrieve_solution(tree.get_node(target_id), target_id, tree)
+    target_len = len(instr)
     for i in range(iterations):
         cell = random.choice(current_bot_locations)
         current_bot_locations.remove(cell)
-        target_id = a_star_dynamic_target(ship, tree, 2)
-    instr, targets = retrieve_solution(tree.get_node(target_id), tree)
-    counter = 0
+        reset_counter()
+        tree = Tree()
+        target_id = a_star_dynamic_target(ship, tree, current_bot_locations, 2)
+        new_instr, new_targets = retrieve_solution(tree.get_node(target_id), target_id, tree)
+        if len(new_instr) != target_len:
+            current_bot_locations.append(cell)
+    return current_bot_locations
 
 
-
-random.seed(11)
 if __name__ == "__main__":
-    ship = Ship(3)
-    print("Ship map:")
-    print(ship.map)
-
+    ship = Ship(5)
     # start_time = time.perf_counter()
     # a,b,c = baseline_strategy(ship, ship.open_cells, random.choice(ship.dead_ends))
     # end_time = time.perf_counter()
@@ -196,19 +202,24 @@ if __name__ == "__main__":
     # print(f"Number of total moves: {b}")
     # print(f"Time: {round(end_time - start_time,5)}")
 
-    tree = Tree()
-    start_time = time.perf_counter()
-    target_id = a_star_dynamic_target(ship, tree, 1)
-    end_time = time.perf_counter()
-    print()
-    instr, targets = retrieve_solution(tree.get_node(target_id), tree)
-    print(f"Time: {round(end_time - start_time,5)}")
-    display_steps(ship, instr, targets)
-    # tree2 = Tree()
-    # counter = 0
+    # tree = Tree()
     # start_time = time.perf_counter()
-    # target_id = a_star_dynamic_target(ship, tree2, 2)
+    # target_id = a_star_dynamic_target(ship, tree, ship.open_cells,1)
     # end_time = time.perf_counter()
     # print()
-    # instr, targets = retrieve_solution(tree2.get_node(target_id), tree2)
+    # instr, targets = retrieve_solution(tree.get_node(target_id), target_id, tree)
     # print(f"Time: {round(end_time - start_time,5)}")
+
+    smallest_set = discover_min_bots(ship)
+    tree2 = Tree()
+    start_time = time.perf_counter()
+    target_id = a_star_dynamic_target(ship, tree2, smallest_set, 2)
+    end_time = time.perf_counter()
+    instr, targets = retrieve_solution(tree2.get_node(target_id), target_id, tree2)
+    print()
+    print(f"Smallest set of bots: {smallest_set}")
+    print(f"Target cells along the path: {targets}")
+    print(f"Instructions to reach node {target_id}: {instr}")
+    print(f"Number of total moves: {len(instr)}")
+    print(f"Time: {round(end_time - start_time,5)}")
+    display_steps(ship, smallest_set,instr, targets)
