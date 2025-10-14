@@ -87,47 +87,44 @@ def get_dynamic_target_cell(ship: Ship, bot_locations: list, target_cell: tuple)
   return target_cell
 
 # ------- REMOVE OR COMMENT, FOR TESTING PURPOSES -------
-# random.seed(50)
-# ship = Ship(25)
-# target_cell = random.choice(ship.dead_ends)
+random.seed(50)
+ship = Ship(40)
+target_cell = random.choice(ship.dead_ends)
 
-# # DIRECTIONS = [[(0, -1)], [(0, 1)], [(-1, 0)], [(1, 0)]] #up, down, left, right
-# DIRECTIONS = [
-#     [(0, -1)],
-#     [(0, 1)],
-#     [(-1, 0)],
-#     [(1, 0)],
-#     [(0, 1), (0, -1)],
-#     [(0, 1), (-1, 0)],
-#     [(0, 1), (1, 0)],
-#     [(0, -1), (0, 1)],
-#     [(0, -1), (0, -1)],
-#     [(0, -1), (-1, 0)],
-#     [(0, -1), (1, 0)],
-#     [(-1, 0), (0, 1)],
-#     [(-1, 0), (0, -1)],
-#     [(-1, 0), (-1, 0)],
-#     [(-1, 0), (1, 0)],
-#     [(1, 0), (0, 1)],
-#     [(1, 0), (0, -1)],
-#     [(1, 0), (-1, 0)],
-#     [(1, 0), (1, 0)]]
+# DIRECTIONS = [[(0, -1)], [(0, 1)], [(-1, 0)], [(1, 0)]] #up, down, left, right
+DIRECTIONS = [
+    [(0, -1)],
+    [(0, 1)],
+    [(-1, 0)],
+    [(1, 0)],
+    [(0, 1), (0, -1)],
+    [(0, 1), (-1, 0)],
+    [(0, 1), (1, 0)],
+    [(0, -1), (0, 1)],
+    [(0, -1), (0, -1)],
+    [(0, -1), (-1, 0)],
+    [(0, -1), (1, 0)],
+    [(-1, 0), (0, 1)],
+    [(-1, 0), (0, -1)],
+    [(-1, 0), (-1, 0)],
+    [(-1, 0), (1, 0)],
+    [(1, 0), (0, 1)],
+    [(1, 0), (0, -1)],
+    [(1, 0), (-1, 0)],
+    [(1, 0), (1, 0)]]
 
-# ALPHA = 0.01
-# BETA = 0.1
+ALPHA = 0.01
+BETA = 0.1
 
-# sd_lookup_table = get_shortest_distance_lookup_table(ship, target_cell)
+sd_lookup_table = get_shortest_distance_lookup_table(ship, target_cell)
 
-# start_time = time.perf_counter()
-# instruction_list, obj_function_results, b = stochastic_hill_climbing_gbfs(ship, sd_lookup_table, target_cell, DIRECTIONS, ALPHA, BETA)
-# end_time = time.perf_counter()
+instruction_list, obj_function_results, b = stochastic_hill_climbing_gbfs(ship, sd_lookup_table, target_cell, DIRECTIONS, ALPHA, BETA)
 
-# print(f"Instruction set length: {len([direction for sequence in instruction_list for direction in sequence])}")
-# print(f"Target Cell: {target_cell}")
-# print(f"Last 25 Object Function Results: {obj_function_results}")
-# print(f"Total # of initial potential bots: {len(ship.open_cells)}")
-# print(f"Total # of remaining potential bots: {len(b)}")
-# if len(b) == 1: 
-#   print(f"Final bot location: {b}")
-# print(f"Total time (sec) computation time: {end_time - start_time}")
+print(f"Instruction set length: {len([direction for sequence in instruction_list for direction in sequence])}")
+print(f"Target Cell: {target_cell}")
+print(f"Last 25 Object Function Results: {obj_function_results}")
+print(f"Total # of initial potential bots: {len(ship.open_cells)}")
+print(f"Total # of remaining potential bots: {len(b)}")
+if len(b) == 1: 
+  print(f"Final bot location: {b}")
 # -------------------------------------------------------
